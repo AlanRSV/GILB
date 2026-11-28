@@ -302,7 +302,7 @@ Still open:
   seconds on the 512 MB board without any screen-off (123 in 2 min in their 2026-11-28 log): the card read
   can't keep up with a 64 KiB ring. Their "less bass than stock": stock 512 MB and 8 GB write the same DAC
   registers as GILB (no change needed).
-- **Sharp covers (2026-11-28, uncommitted, both repos):** Now Playing reads `cover112.rgb` (112 x 112, 25,088 B)
+- **Sharp covers (2026-11-28; GILB 8d699cd, Echo Library 233135a; not on Railway's check yet):** Now Playing reads `cover112.rgb` (112 x 112, 25,088 B)
   row by row from the file as the screen is drawn (`ui/layout.c` cover_band; no RAM buffer), else the
   56 x 56 `cover56.rgb` at 2x. `ui/screens.c` keeps the 56 one in RAM (the grid, the no-overlay fallback) and
   only the 112 one's ref (`g_np_cover_hi`, `g_np.cover` bit 1). Retro's 84 px cover uses the 112 one too.
