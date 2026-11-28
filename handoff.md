@@ -30,7 +30,8 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   on the player, and replies "Looks right", "All works" and so on.
 - **Commit straight to `main`, and only when the user says "Commit and push."** End every commit message with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Always build with **`REVERSE_LISTS=1`**, because the user wants VOL- to move up in lists.
+- Always build with **`REVERSE_LISTS=1`**, because the user wants VOL- to move up in lists. **Except the
+  512 MB tester's builds:** `REVERSE_LISTS=0` (stock's direction, VOL+ up; the user noticed 2026-11-28).
 - **Programs are a beta** (the user's ask, 2026-11-26): only images built with **`PROGRAMS=1`** have
   Settings › System › Programs. Build the user's own test images with it; normal and release builds leave it out.
 - Publish nothing (GitHub releases, pre-releases) without the user's yes in the chat.
@@ -300,7 +301,16 @@ Still open:
   free); the tester confirmed the blip is gone (2026-11-28). Still open: 24/192 FLAC underruns every few
   seconds on the 512 MB board without any screen-off (123 in 2 min in their 2026-11-28 log): the card read
   can't keep up with a 64 KiB ring. Their "less bass than stock": stock 512 MB and 8 GB write the same DAC
-  registers as GILB (no change needed). They also say covers look much blurrier than stock (not looked at).
+  registers as GILB (no change needed).
+- **Sharp covers (2026-11-28, uncommitted, both repos):** Now Playing reads `cover112.rgb` (112 x 112, 25,088 B)
+  row by row from the file as the screen is drawn (`ui/layout.c` cover_band; no RAM buffer), else the
+  56 x 56 `cover56.rgb` at 2x. `ui/screens.c` keeps the 56 one in RAM (the grid, the no-overlay fallback) and
+  only the 112 one's ref (`g_np_cover_hi`, `g_np.cover` bit 1). Retro's 84 px cover uses the 112 one too.
+  `tools/make_covers.py` and Echo Library (`covers.js` COVER_FILES, `coverart.js` writeCovers; a folder
+  without cover112.rgb counts as missing) write both. `sim/sim_hw.c` got a `programs_run` stub (the sim
+  didn't link since Programs). Simulator captures in `build/cover-shots/`. Images: 512 MB
+  `build/test-512m-covers/MINIV900.IMG` (`REVERSE_LISTS=0`, SHA-256 3D1CDE3A...56ED, 3356 B free); 8 GB with Programs
+  `build/HIFIEC90.IMG` (29892DD5...D86B, **3176 B free**, 104 above the floor, -180 B). Not run on a player yet.
   Their "USB DAC plays 24/44.1 as 48": the host picked 48 kHz (GILB offers 44.1 to 192); a host setting.
 
 - **Doom:** E1M2 runs at 7 to 12 fps (most frame time is drawing; WAD reads take 2 to 4 s of every 10):

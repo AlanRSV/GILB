@@ -435,16 +435,36 @@ static const uint16_t k_hues[8] = {     /* the monogram tile's hues (ui/screens.
     0x7A7A, 0x2C70, 0xC287, 0x3B78, 0xAA2B, 0x5C65, 0xB3C3, 0x4AF5
 };
 
-static struct { int16_t x, y, s; uint8_t tint; uint16_t pal[32]; } C;   /* the cover being drawn */
+static struct { int16_t x, y, s; uint8_t tint, hi; uint16_t pal[32]; } C;   /* the cover being drawn */
 
-static void cover_band(const display_band_t *b)          /* 56 x 56 to C.s, nearest */
+/* The cover to C.s, nearest: C.hi reads cover112.rgb's rows from the file as each band is drawn (no
+ * picture in RAM, as the album grid's covers: ui/nav.c), else g_np_cover (56 x 56). A row the file
+ * won't give falls back to the 56 x 56 one, or grey without it. */
+static void cover_band(const display_band_t *b)
 {
+    uint16_t row[112];
+    fs_file_t *f = C.hi ? fs_open_ref(&g_np_cover_hi) : NULL;
+    long at = -1;                          /* the file's row in row[]; < -1: its position is unknown */
+
     for (int y = b->ya; y <= b->yb; y++) {
         const uint16_t *src = g_np_cover + (y - C.y) * 56 / C.s * 56;
         uint16_t *dst = b->band + (y - b->band_y) * DISPLAY_W;
+        int w = 56, ok = g_np.cover & 1;
 
+        if (C.hi) {
+            long sy = (long)(y - C.y) * 112 / C.s;
+
+            if (sy != at) {
+                if (f && (sy == at + 1 || fs_seek(f, sy * 224) >= 0) && fs_read(f, row, 224) == 224)
+                    at = sy;
+                else
+                    at = -2;
+            }
+            if (at == sy)
+                src = row, w = 112, ok = 1;
+        }
         for (int x = b->cx0; x <= b->cx1; x++) {
-            uint16_t p = src[(x - C.x) * 56 / C.s];
+            uint16_t p = ok ? src[(x - C.x) * w / C.s] : 0x2104;
 
             if (C.tint) {
                 unsigned l = ((p >> 11) * 8u * 77u + ((p >> 5) & 63u) * 4u * 150u + (p & 31u) * 8u * 29u) >> 8;
@@ -454,6 +474,8 @@ static void cover_band(const display_band_t *b)          /* 56 x 56 to C.s, near
             dst[x] = p;
         }
     }
+    if (f)
+        fs_close(f);
 }
 
 static void fmt_t(char *o, int cap, uint32_t s)
@@ -567,6 +589,7 @@ static void draw_cover(const lay_el_t *e)
         C.y = e->y;
         C.s = (int16_t)s;
         C.tint = (uint8_t)(e->flags & LG_TINT ? 1 : 0);
+        C.hi = (uint8_t)((g_np.cover & 2) && (s > 56 || !(g_np.cover & 1)));   /* (56 and under: the 56 x 56) */
         for (int i = 0; C.tint && i < 32; i++)
             C.pal[i] = ui_mix(t->text, t->background, i * 8 + 4);
         display_custom(e->x, e->y, e->x + s - 1, e->y + s - 1, cover_band, 0, 1);

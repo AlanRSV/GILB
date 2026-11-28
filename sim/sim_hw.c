@@ -308,6 +308,7 @@ int dac_write_reg(int chan, uint32_t map24, uint8_t val) { return -1; }
 void dac_get_hp_status(uint8_t out[2]) { out[0] = out[1] = 0; }
 void hifi_probe_test(void) { log_printf("sim: no HIFI accelerator"); }
 void sd_selftest(void) { log_printf("sim: SD self-test not simulated"); }
+void programs_run(void) { log_printf("sim: Programs not simulated"); }   /* (services/programs.c: device only) */
 
 /* ---- Bluetooth: no module ---------------------------------------------------------------------- */
 

@@ -131,13 +131,14 @@ To start fresh, run `mkimage.sh` again.
 
 ## Album covers
 
-Now Playing shows an album's cover from `cover56.rgb` in the track's folder (56 x 56 RGB565, drawn
-at 2x); a folder without one keeps the monogram tile. The player doesn't decode JPEGs: the covers
+Now Playing shows an album's cover from `cover112.rgb` in the track's folder (112 x 112 RGB565,
+pixel for pixel, read from the file as the screen is drawn), else from `cover56.rgb` (56 x 56, drawn
+at 2x; the album grid uses it too); a folder without them keeps the monogram tile. The player doesn't decode JPEGs: the covers
 are made on the PC from each album's embedded picture (or a cover/folder/front .jpg/.png), with
 ffmpeg, before the folder goes onto the image or the player:
 
 ```bash
-python3 tools/make_covers.py "/mnt/c/Users/<you>/Music/Echo Mini"     # --force to remake them
+python3 tools/make_covers.py "/mnt/c/Users/<you>/Music/Echo Mini"     # both files; --force to remake them
 ```
 
 Run it before `mkimage.sh`, or copy the new files into an existing image with `mcopy`.

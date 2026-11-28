@@ -720,36 +720,48 @@ static void lay_inval(int pause)
     }
 }
 
-/* The album cover (tools/make_covers.py): COVER_NAME in the track's folder, COVER_W x COVER_W
- * RGB565 little-endian, rows top down, exactly sizeof s_cover bytes, no header. Drawn at 2x in the
- * art tile; a track without one keeps the monogram tile. */
+/* The album cover (tools/make_covers.py, Echo Library): COVER_NAME in the track's folder, COVER_W x
+ * COVER_W RGB565 little-endian, rows top down, exactly sizeof s_cover bytes, no header. Drawn at 2x in
+ * the art tile; a track without one keeps the monogram tile. COVER_HI_NAME (112 x 112, the same format)
+ * is the sharp one: only its ref is kept (g_np_cover_hi), and the layout's cover (ui/layout.c) reads it
+ * from the file as the screen is drawn. */
 #define COVER_NAME "cover56.rgb"
+#define COVER_HI_NAME "cover112.rgb"
 #define COVER_W 56
 uint16_t g_np_cover[COVER_W * COVER_W];   /* (ui/np_extra.h: Look: Retro's cover reads it too) */
+fs_ref_t g_np_cover_hi;                   /* cover112.rgb, size 0: none */
 #define s_cover g_np_cover
 
 static int cover_find(void *u, const char *name, const fs_ref_t *r)
 {
-    if ((r->flags & FS_REF_DIR) || r->size != sizeof s_cover || strcasecmp(name, COVER_NAME))
+    fs_ref_t *c = u;                     /* c[0] cover56.rgb, c[1] cover112.rgb */
+
+    if (r->flags & FS_REF_DIR)
         return 0;
-    *(fs_ref_t *)u = *r;
-    return 1;
+    if (r->size == sizeof s_cover && !strcasecmp(name, COVER_NAME))
+        c[0] = *r;
+    else if (r->size == 4u * sizeof s_cover && !strcasecmp(name, COVER_HI_NAME))
+        c[1] = *r;
+    return c[0].size && c[1].size;
 }
 
-/* 1 when the cover in track t's folder is in s_cover */
+/* bit 0: the cover in track t's folder is in s_cover; bit 1: g_np_cover_hi names its sharp one */
 static int cover_load(const fs_ref_t *t)
 {
     fs_ref_t d = { .clus = t->pclus, .size = t->psize, .vol = t->vol,
-                   .flags = (uint8_t)(FS_REF_DIR | ((t->flags & FS_REF_PCONTIG) ? FS_REF_CONTIG : 0)) }, c;
+                   .flags = (uint8_t)(FS_REF_DIR | ((t->flags & FS_REF_PCONTIG) ? FS_REF_CONTIG : 0)) }, c[2];
     fs_file_t *f;
-    long n;
+    int got = 0;
 
-    c.size = 0;
-    if (fs_scan_ref(&d, cover_find, &c) < 0 || !c.size || !(f = fs_open_ref(&c)))
-        return 0;
-    n = fs_read(f, s_cover, sizeof s_cover);
-    fs_close(f);
-    return n == (long)sizeof s_cover;
+    c[0].size = c[1].size = 0;
+    if (fs_scan_ref(&d, cover_find, c) < 0)
+        c[0].size = c[1].size = 0;
+    g_np_cover_hi = c[1];
+    if (c[0].size && (f = fs_open_ref(&c[0]))) {
+        got = fs_read(f, s_cover, sizeof s_cover) == (long)sizeof s_cover;
+        fs_close(f);
+    }
+    return got | (c[1].size ? 2 : 0);
 }
 
 /* The seek (VOL+ 2x+hold forward, VOL- 2x+hold back; DESIGN 2.2 N's Seek band): the target moves
@@ -1139,7 +1151,7 @@ static void np_draw(void)
         goto band;
     }
     s_lay_on = 0;
-    art(N.init, N.hue, N.paused, N.cover);
+    art(N.init, N.hue, N.paused, N.cover & 1);   /* (no overlay: the 56 x 56 one) */
     text_col(N.title, N.seq == 0xFFFFFFFFu ? "" : N.artist, N.seq == 0xFFFFFFFFu ? "" : N.album);
 band:
     if (N.band == 1)

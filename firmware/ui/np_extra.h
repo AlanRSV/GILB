@@ -18,11 +18,12 @@ typedef struct {
     uint32_t seq, pos, dur, until, clus;          /* pos, dur: seconds */
     char title[96], artist[64], album[64], next[64], init[4], codec[8], fmt[12], facts[40];
     uint8_t hue, hires, paused, band, win, err;   /* band: 0 progress, 1 volume, 2 seek */
-    uint8_t cover;                                /* the album cover is loaded */
+    uint8_t cover;                                /* bit 0: g_np_cover is loaded; bit 1: g_np_cover_hi */
     int16_t head;
 } np_now_t;
 extern np_now_t g_np;
-extern uint16_t g_np_cover[56 * 56];   /* the album cover (cover56.rgb) when g_np.cover (ui/screens.c) */
+extern uint16_t g_np_cover[56 * 56];   /* the album cover (cover56.rgb) when g_np.cover & 1 (ui/screens.c) */
+extern fs_ref_t g_np_cover_hi;         /* its cover112.rgb (112 x 112, read as drawn) when g_np.cover & 2 */
 
 typedef struct {
     void (*draw)(int v);               /* the body (BODY_Y .. the band) of view v */
