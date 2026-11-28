@@ -31,7 +31,21 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
 - **Commit straight to `main`, and only when the user says "Commit and push."** End every commit message with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Always build with **`REVERSE_LISTS=1`**, because the user wants VOL- to move up in lists. **Except the
-  512 MB tester's builds:** `REVERSE_LISTS=0` (stock's direction, VOL+ up; the user noticed 2026-11-28).
+  512 MB tester's builds:** `REVERSE_LISTS=1 SWAP_VOLUME=1` (the tester's ask, 2026-11-28: lists as
+  before, the volume the other way: VOL- raises it; `SWAP_VOLUME` also flips sliders, EQ bands,
+  seeking and the brightness shortcut). The public 512 MB beta is built the same way (the user's
+  choice, 2026-11-28; its notes say so).
+- **Fix batch for the 512 MB tester (2026-11-28, committed 1d0567f; the user: test each fix in the
+  simulator, build the image only when the batch is done):** (1) `SWAP_VOLUME` (above); (2) **`cpu_b=auto` is now
+  the default on both boards** (`services/config.c`; saved only when not auto). The tester's 24/192
+  stutter was core B at 96 MHz (35-50 M cycles/s decoding, input still buffered at each underrun), not
+  storage. The FLAC point has never run on a 512 MB player; the self-test falls back to 96 if it fails.
+  (3) **POWER held with the screen off wakes it** (`ui/nav.c` nav_key: IG_HOLD as well as IG_TAP when
+  off). The tester's USB DAC wake presses were 500+ ms holds, and the DAC loop runs nav_tick (the
+  power menu's wake) only while the screen is on. Simulator: a 700 ms hold wakes at 500 ms; taps as before.
+  Core A after all three: 8 GB+Programs 3160 B free (88 above the floor), 512 MB 3340. The batch's
+  image: `build/test-512m-batch/MINIV900.IMG` (`REVERSE_LISTS=1 SWAP_VOLUME=1`, SHA-256
+  2E9222EB...2323), not yet on a player.
 - **Programs are a beta** (the user's ask, 2026-11-26): only images built with **`PROGRAMS=1`** have
   Settings › System › Programs. Build the user's own test images with it; normal and release builds leave it out.
 - Publish nothing (GitHub releases, pre-releases) without the user's yes in the chat.
@@ -199,12 +213,13 @@ m:ss lengths, in its importer and the Nicotine+ plugin; the plugin copy in `%APP
 `DOOM.APP` 112664 B (113540 of 114688 B memory).
 
 Releases on GitHub (AlanRSV/GILB), since 2026-11-28 three: **v2026.11.25** (Latest, 8 GB); pre-releases
-**v2026.11.28-512m-beta** (the 512 MB board, from 71faf3f, `REVERSE_LISTS=0` (lists move like stock), the
-screen-off gap fix and sharp covers; `MINIV900.IMG` SHA-256
-94AA6512792B94A5A2194F007BA20F635B782D0FBA76F5FBC5D29AAA2BC91D42, built into `build/release-512m/`; its notes
-name the 24/192 crackle as a known issue) and the one below. The user had the older ones removed
-(2026-11-28): the releases v2026.11.26-512m-beta, v2026.11.26-early and v2026.11.27-early are deleted, their
-tags kept. Doom is zipped as `DOOM-GILB.zip` (GitHub refuses `.APP` files; no WAD and no songs, which can't
+**v2026.11.28-512m-beta2** (the 512 MB board, from 1d0567f, `REVERSE_LISTS=1 SWAP_VOLUME=1`: the
+screen-off gap fix, sharp covers, the FLAC point by default for 24/192, POWER wakes in USB DAC mode;
+`MINIV900.IMG` SHA-256 8990CC1A5C3509A4F197FF611A7899F148623E06D47270824FA11D7A3D57FFDF, built clean into
+`build/release-512m/`; its notes describe the keys and say the 24/192 fix awaits the tester's confirmation)
+and the one below. The user had the older ones removed (2026-11-28): the releases v2026.11.26-512m-beta,
+v2026.11.26-early, v2026.11.27-early and v2026.11.28-512m-beta are deleted, their tags kept. Issues #2 and
+#3 still link v2026.11.28-512m-beta. Doom is zipped as `DOOM-GILB.zip` (GitHub refuses `.APP` files; no WAD and no songs, which can't
 be shared). **v2026.11.27-early-2** (2026-11-27, from a039128): Programs
 API 6, Doom at 224 MHz and its fixes (`HIFIEC90.IMG` SHA-256
 2AC936DEB0EFB67005E562C61192A5D2DB70F31C46B3C89DF5D81F3ED6D00BBD). Early betas are built by hand:
