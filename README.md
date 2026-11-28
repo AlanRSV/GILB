@@ -138,7 +138,10 @@ Vanadium browser); your music is read and changed on your own device and never u
   - BACK goes up; hold BACK for Home. PLAY held on a menu goes to Now Playing.
     - On Now Playing: tap BACK to switch views (MENU goes back to the list, as before).
   - MENU switches between Now Playing and the library; hold MENU for Options.
-  - A `REVERSE_LISTS=1` build swaps the list keys: VOL− moves up, VOL+ down.
+  - A `REVERSE_LISTS=1` build swaps the list keys: VOL− moves up, VOL+ down. A `SWAP_VOLUME=1`
+    build (the 512 MB beta) swaps the volume too: VOL− turns it up.
+  - Every button and combination (the shortcut bar, key lock, screen off, USB DAC, power-on
+    keys): [docs/KEYS.md](docs/KEYS.md).
 - **Text and themes:** Noto Sans in five sizes, with Latin, curly quotes and Devanagari.
   Japanese, Chinese and Korean text (and Greek and Cyrillic) need the optional file
   `GILB/CJK.BIN` on the internal storage (Fusion Pixel 12 px, attached to each release).
