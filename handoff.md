@@ -198,12 +198,14 @@ fixes, 2026-11-27), also the last firmware change; Echo Library's is **27dcbc2**
 m:ss lengths, in its importer and the Nicotine+ plugin; the plugin copy in `%APPDATA%\nicotine\plugins` is updated). That build: core A 3356 B free (floor 3072), RAM 564 B free, the prg overlay 8224 of 12288 B;
 `DOOM.APP` 112664 B (113540 of 114688 B memory).
 
-Releases on GitHub (AlanRSV/GILB): **v2026.11.25** (Latest, 8 GB); pre-releases
-**v2026.11.26-512m-beta** (the 512 MB board, still in testing, from 27fa81a) and **v2026.11.26-early**
-(early beta with Programs and Doom, 8 GB, from 3673af0: Doom zipped as `DOOM-GILB.zip`, since GitHub
-refuses `.APP` files; no WAD and no songs, which can't be shared; it predates Doom's music).
-**v2026.11.27-early** (2026-11-27, from 370d028): the same with Doom's music (the notes say how to render
-the songs; still no WAD or songs attached). **v2026.11.27-early-2** (2026-11-27, from a039128): Programs
+Releases on GitHub (AlanRSV/GILB), since 2026-11-28 three: **v2026.11.25** (Latest, 8 GB); pre-releases
+**v2026.11.28-512m-beta** (the 512 MB board, from 71faf3f, `REVERSE_LISTS=0` (lists move like stock), the
+screen-off gap fix and sharp covers; `MINIV900.IMG` SHA-256
+94AA6512792B94A5A2194F007BA20F635B782D0FBA76F5FBC5D29AAA2BC91D42, built into `build/release-512m/`; its notes
+name the 24/192 crackle as a known issue) and the one below. The user had the older ones removed
+(2026-11-28): the releases v2026.11.26-512m-beta, v2026.11.26-early and v2026.11.27-early are deleted, their
+tags kept. Doom is zipped as `DOOM-GILB.zip` (GitHub refuses `.APP` files; no WAD and no songs, which can't
+be shared). **v2026.11.27-early-2** (2026-11-27, from a039128): Programs
 API 6, Doom at 224 MHz and its fixes (`HIFIEC90.IMG` SHA-256
 2AC936DEB0EFB67005E562C61192A5D2DB70F31C46B3C89DF5D81F3ED6D00BBD). Early betas are built by hand:
 `release/build.sh`'s steps with `PROGRAMS=1` into `build/release-early/`, Doom zipped with PowerShell's
