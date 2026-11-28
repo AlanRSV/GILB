@@ -1304,15 +1304,32 @@ void ap_update(void)
         update_prompt();
 }
 
+/* Screen off while playing: the settings and QUEUE.BIN wait for the pause (or power off, USB). Saving
+ * them there took 0.15 to 0.55 s of storage on the 512 MB unit and starved a 24-bit track's input
+ * ring: a gap in the music on most screen-offs (issue 2 tester's log, 2026-11-27). */
+static uint8_t s_queue_due;
+
 void ap_screen(int on)
 {
     power_screen(on);
-    if (!on) {
+    if (on)
+        ui_invalidate_all();
+    else if (player_get_state() == PLAYER_PLAYING) {
+        config_save_idle();              /* config_poll() holds it while playing */
+        s_queue_due = 1;
+    } else {
         config_save();                   /* RECHO saves at screen off */
         ap_npx_queue(0);
+        s_queue_due = 0;
     }
-    else
-        ui_invalidate_all();
+}
+
+static void queue_due_poll(void)
+{
+    if (s_queue_due && player_get_state() != PLAYER_PLAYING) {
+        s_queue_due = 0;
+        ap_npx_queue(0);
+    }
 }
 
 void ap_brightness(int d)
@@ -1582,7 +1599,8 @@ void ap_ui_loop(void)
         bootguard_poll();                /* a fault record is cleared after a minute of normal running */
         panel_io_poll();                 /* the VOP trial's marker cleared after 5 s of frames */
         ap_bg_poll();                    /* queued writes, the log, the settings: never waits (ap_bg.c) */
-        ap_lib_poll();                   /* the library's job: 3 ms, only with audio headroom (lib_job.c) */
+        queue_due_poll();                /* QUEUE.BIN a screen-off put off: at the pause */
+        ap_lib_poll();                  /* the library's job: 3 ms, only with audio headroom (lib_job.c) */
         switch (power_poll(player_get_state() == PLAYER_PLAYING, 0)) {
         case POWER_OFF_IDLE:
             power_off(NULL);

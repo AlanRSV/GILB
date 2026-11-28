@@ -14,7 +14,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   - It manages the library, covers and tags, and has a Themes page that writes GILB theme files.
   - Run the tests in WSL with Node from `~/.local/node/bin` (not on the PATH): a script that sets
     `PATH="$HOME/.local/node/bin:$PATH"`, cds to `/mnt/c/Users/loy/Documents/GitHub/musicorganizer` and runs
-    `npm test`; 90 pass. `.claude/launch.json` in this repo starts its dev server the same way (its script path
+    `npm test`; 114 pass. `.claude/launch.json` in this repo starts its dev server the same way (its script path
     points at an old scratchpad: update it if the server won't start).
   - The dev server is launch config `echo-library` (port 5173) in `.claude/launch.json`. Restart it to see file changes.
 - **Hardware:** the user owns two Echo Minis, both the **8 GB board**. One runs GILB. The other is still on
@@ -193,7 +193,7 @@ If GILB won't start, the player shows "USB recovery (boot ROM)". Ask the user to
 ## State of the to-do list
 
 Everything is committed and pushed. The last change is **0c8b748** (Programs API 6 and the Doom
-fixes, 2026-11-27), also the last firmware change; Echo Library's is **d4f98ee** (playlist CSVs with a "Song" column and
+fixes, 2026-11-27), also the last firmware change; Echo Library's is **27dcbc2** (fits phone screens; Chrome on Android can open folders, untested), before it **d4f98ee** (playlist CSVs with a "Song" column and
 m:ss lengths, in its importer and the Nicotine+ plugin; the plugin copy in `%APPDATA%\nicotine\plugins` is updated). That build: core A 3356 B free (floor 3072), RAM 564 B free, the prg overlay 8224 of 12288 B;
 `DOOM.APP` 112664 B (113540 of 114688 B memory).
 
@@ -290,6 +290,18 @@ Dropped or set aside:
 - **Hardware decoding:** closed. The FFT output can't be read back. The FLAC block stays on.
 
 Still open:
+
+- **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
+  (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
+  the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once
+  (0.15-0.55 s of storage), starving 24-bit tracks' 64 KiB input ring. **Fixed and committed** in
+  `firmware/startup/ap_ui.c`: while playing, both wait for the pause (`config_save_idle`, `queue_due_poll`);
+  the power.c clock change was reverted. Image `build/test-512m/MINIV900.IMG` (SHA-256 7D268E59...0CD, 3464 B
+  free); the tester confirmed the blip is gone (2026-11-28). Still open: 24/192 FLAC underruns every few
+  seconds on the 512 MB board without any screen-off (123 in 2 min in their 2026-11-28 log): the card read
+  can't keep up with a 64 KiB ring. Their "less bass than stock": stock 512 MB and 8 GB write the same DAC
+  registers as GILB (no change needed). They also say covers look much blurrier than stock (not looked at).
+  Their "USB DAC plays 24/44.1 as 48": the host picked 48 kHz (GILB offers 44.1 to 192); a host setting.
 
 - **Doom:** E1M2 runs at 7 to 12 fps (most frame time is drawing; WAD reads take 2 to 4 s of every 10):
   fewer storage requests or pre-built level packs (the user asked about "compiling levels like
