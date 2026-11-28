@@ -2,12 +2,16 @@
 
 **GILB** is a free, from-source custom firmware for the **SNOWSKY (FiiO) Echo Mini**, a fork of
 **ReChord**: its own code on both of the player's cores, from boot to the screen you see. GILB is
-made and tested on the **8 GB** board (two units), and its releases are for that board only. The
-code still builds for the 512 MB board (ReChord's own line), but this fork has never run on one.
+made and tested on the **8 GB** board (two units), and its releases are for that board. The
+**512 MB** board has a beta, tested by a few users (pre-releases named "for 512 MB" on
+[GitHub Releases](https://github.com/AlanRSV/GILB/releases)).
 It was renamed from ReChord to GILB on 2026-11-24.
 
 **Download:** the newest image is on [GitHub Releases](https://github.com/AlanRSV/GILB/releases)
 and on GILB's download site (`site/` in this repository). How to install: [Install](#install).
+
+**Companion app:** [**Echo Library**](https://musicorganizer-production.up.railway.app/) makes the
+album covers, themes, layouts, playlists and boot splash GILB shows. More in [Echo Library](#echo-library).
 
 The first custom firmware for the Echo Mini is [**RECHO**](https://recho.atzkey.workers.dev), by
 its creator **Atzkey** ([Ko-fi](https://ko-fi.com/miauk)): it proved what this player can do, and
@@ -43,6 +47,25 @@ Nothing needs setting up again.
 *Screenshots from the desktop simulator, which runs the firmware's own UI code (2x scale; the panel
 is 320×170), with a demo library of invented artists and albums.*
 
+## Echo Library
+
+[**Echo Library**](https://musicorganizer-production.up.railway.app/) is GILB's companion app: a web
+app that opens your music folder (on the player in USB disk mode, a microSD card, or a copy on your
+computer) and prepares it for the player. Source: [AlanRSV/musicorganizer](https://github.com/AlanRSV/musicorganizer).
+
+- **Album covers:** GILB doesn't decode the pictures inside music files. Echo Library makes each
+  album's cover files from its embedded art or a `cover.jpg` beside the tracks: **Covers › Make
+  missing covers** does the whole library at once. It can also find missing covers online.
+- **Themes and layouts:** colour themes with a live preview, and the layout files Now Playing and
+  the other screens are drawn from.
+- **Playlists, splash and clock:** M3U8 playlists the player reads, the boot splash picture, and the
+  player's clock.
+- **Library care:** tags checked against MusicBrainz, lyrics from LRCLIB, files the player can't
+  play, duplicates, and folders organized by artist and album.
+
+It runs in Chrome or Edge on a computer (the File System Access API; on Android, a tester uses the
+Vanadium browser); your music is read and changed on your own device and never uploaded.
+
 ## What it does
 
 **Playback**
@@ -59,7 +82,7 @@ is 320×170), with a demo library of invented artists and albums.*
   (it re-reads only what changed, and refreshes by itself when a card goes in or the PC wrote).
   Playlists are made and edited on the player and kept as M3U8 files on the microSD card
   (`/SD/GILB`, or Internal: Settings > Playback > Library data). Albums is a 2 x 2 grid of
-  covers (each album folder's `cover56.rgb`, made by Echo Library; a letter tile without one),
+  covers (each album folder's `cover56.rgb`, made by [Echo Library](#echo-library); a letter tile without one),
   each with its release year, or its name and year (Settings > Display > Album grid).
 - **EQ** on core B: stock's six presets (Retro, Bass, Heavy, Pop, Jazz, Unique) and a 10-band
   Custom; Off is bit-exact.
@@ -93,8 +116,9 @@ is 320×170), with a demo library of invented artists and albums.*
 - **Layouts** (Settings > Display > Layout, per Look): Now Playing, list rows, the header and most
   other screens are drawn from layout files in `GILB/LAYOUTS/`, which Echo Library's editor makes
   (move, resize, add). See [docs/LAYOUTS.md](docs/LAYOUTS.md).
-- **Now Playing:** shows the cover tile, title, artist and album, format and rate badges, bit
-  rate, progress, and the next track. Tap BACK to switch views:
+- **Now Playing:** shows the cover tile (the album folder's 112×112 `cover112.rgb` pixel for pixel,
+  else `cover56.rgb` at 2x), title, artist and album, format and rate badges, bit rate, progress,
+  and the next track. Tap BACK to switch views:
   - **Lyrics:** the line being sung, large, with the one before and after. Read from the song's
     tags (FLAC `LYRICS`, MP3 and WAV `USLT`) or a `.lrc` file of the same name beside it. Timed
     (LRC) lyrics follow the song; plain lyrics move through it at an even pace. Up to 4 KB of
