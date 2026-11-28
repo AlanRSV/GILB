@@ -49,7 +49,7 @@ typedef struct {
     uint8_t hifi;                /* hifi=auto|off|verify: core B's FLAC LPC on the HIFI accelerator
                                   * (audio_shared.h AS_HIFI_*, docs/HIFI.md); written when not auto */
     uint8_t cpu_b;               /* cpu_b=96|auto|stock: core B's clock while playing (services/cpuclk.h,
-                                  * docs/CPU_CLOCK.md); written when not 96 */
+                                  * docs/CPU_CLOCK.md); auto by default, written when not auto */
     /* the EQ (coreb/eq.h; core B runs it): eq=Off|Retro|Bass|Heavy|Pop|Jazz|Unique|Custom, stock's names
      * and order; eq_gains=g1,..,g10: Custom's bands 31.25 Hz .. 16 kHz in dB, -12..12 (RECHO's format) */
     uint8_t eq;

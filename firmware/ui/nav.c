@@ -807,7 +807,7 @@ static void layer_key(const input_event_t *ev)
     switch (ev->key) {
     case KEY_UP:
     case KEY_DOWN:
-        ap_brightness(ev->key == KEY_UP ? 1 : -1);
+        ap_brightness(ev->key == KEY_VOL_UP ? 1 : -1);
         nav_toast(ICON_SUN, TOAST_TEXT, "Brightness %u / 8", g_cfg.brightness);
         break;
     case KEY_SELECT:
@@ -915,8 +915,10 @@ void nav_key(const input_event_t *ev)
     log_key(ev);
     if (ev->gesture != IG_END)            /* (the multi-press window closing is no key: not activity) */
         power_activity();
-    if (ev->key == KEY_POWER) {           /* tap: the screen off / on (the menu: nav_tick) */
-        if (ev->gesture == IG_TAP && ap_power_ok() && !s_menu_shown)
+    if (ev->key == KEY_POWER) {           /* tap: the screen off / on (the menu: nav_tick); with the screen off a
+                                           * hold wakes it too (USB DAC: nav_tick runs only while it is on, so a
+                                           * longer press did nothing there; the 512 MB tester, 2026-11-28) */
+        if ((ev->gesture == IG_TAP || (!on && ev->gesture == IG_HOLD)) && ap_power_ok() && !s_menu_shown)
             ap_screen(!on);
         if (ev->gesture == IG_TAP || ev->gesture == IG_RELEASE)
             s_menu_shown = 0;

@@ -88,8 +88,9 @@ Not affected (the crystal or the ACODEC PLL): UART1 (BT), eMMC/SD card clocks, S
 
 ## 5. Which tracks (step 3): `cpu_b=`
 
-- `96` (default): never leaves the UI point. **The measurement build ships with this.**
-- `auto`: FLAC when the format's worst measured QEMU instruction count per output frame (HIFI_PLAN.md
+- `96`: never leaves the UI point. (The default until 2026-11-28: on the 512 MB board, 24/192 FLAC
+  stuttered with core B at 96 MHz, its decoding at 35-50 M cycles a second plus the UI's bus traffic.)
+- `auto` (default since 2026-11-28): FLAC when the format's worst measured QEMU instruction count per output frame (HIFI_PLAN.md
   section 1, HIFI.md 6.2 hifi=off) × the rate × 2.6 (the device's cycles per instruction) is above 60 %
   of 96 MHz (the governor's "short of time" line). That gives:
 

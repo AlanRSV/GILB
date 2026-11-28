@@ -102,8 +102,8 @@ const keydef_t k_question[] = {
     { 0 }
 };
 static const keydef_t k_np[] = {
-    { KEY_UP, IG_DOWN, A_VOL_UP, "VOL+" }, { KEY_UP, IG_REPEAT, A_VOL_UP, NULL },
-    { KEY_DOWN, IG_DOWN, A_VOL_DN, "VOL" MINUS }, { KEY_DOWN, IG_REPEAT, A_VOL_DN, NULL },
+    { KEY_VOL_UP, IG_DOWN, A_VOL_UP, "VOL+" }, { KEY_VOL_UP, IG_REPEAT, A_VOL_UP, NULL },
+    { KEY_VOL_DN, IG_DOWN, A_VOL_DN, "VOL" MINUS }, { KEY_VOL_DN, IG_REPEAT, A_VOL_DN, NULL },
     { KEY_UP, IG_HOLD, A_SEEK, NULL }, { KEY_DOWN, IG_HOLD, A_SEEK, NULL },     /* 2x+hold: seek */
     { KEY_UP, IG_RELEASE, A_SEEK_GO, NULL }, { KEY_DOWN, IG_RELEASE, A_SEEK_GO, NULL },
     { KEY_SELECT, IG_TAP, A_PLAY, VERB }, { KEY_SELECT, IG_HOLD, A_PLAY_HOLD, VERB },
@@ -113,8 +113,8 @@ static const keydef_t k_np[] = {
     { 0 }
 };
 static const keydef_t k_dac[] = {
-    { KEY_UP, IG_DOWN, A_VOL_UP, "VOL+" }, { KEY_UP, IG_REPEAT, A_VOL_UP, NULL },
-    { KEY_DOWN, IG_DOWN, A_VOL_DN, "VOL" MINUS }, { KEY_DOWN, IG_REPEAT, A_VOL_DN, NULL },
+    { KEY_VOL_UP, IG_DOWN, A_VOL_UP, "VOL+" }, { KEY_VOL_UP, IG_REPEAT, A_VOL_UP, NULL },
+    { KEY_VOL_DN, IG_DOWN, A_VOL_DN, "VOL" MINUS }, { KEY_VOL_DN, IG_REPEAT, A_VOL_DN, NULL },
     { KEY_SELECT, IG_TAP, A_PLAY, "PAUSE" }, { KEY_SELECT, IG_HOLD, A_PLAY_HOLD, "NEXT" },
     { KEY_SELECT, IG_END, A_PLAY_END, NULL },
     { KEY_MENU, IG_TAP, A_NOP, NULL },
@@ -122,8 +122,8 @@ static const keydef_t k_dac[] = {
     { 0 }
 };
 static const keydef_t k_slider[] = {
-    { KEY_UP, IG_DOWN, A_VOL_UP, "+" }, { KEY_UP, IG_REPEAT, A_VOL_UP, NULL },
-    { KEY_DOWN, IG_DOWN, A_VOL_DN, MINUS }, { KEY_DOWN, IG_REPEAT, A_VOL_DN, NULL },
+    { KEY_VOL_UP, IG_DOWN, A_VOL_UP, "+" }, { KEY_VOL_UP, IG_REPEAT, A_VOL_UP, NULL },
+    { KEY_VOL_DN, IG_DOWN, A_VOL_DN, MINUS }, { KEY_VOL_DN, IG_REPEAT, A_VOL_DN, NULL },
     { KEY_SELECT, IG_TAP, A_DONE, "DONE" }, { KEY_SELECT, IG_HOLD, A_DEFAULT, "DEFAULT" },
     { KEY_MENU, IG_TAP, A_NP, "PLAYING" },
     { KEY_BACK, IG_TAP, A_CANCEL, "CANCEL" }, { KEY_BACK, IG_HOLD, A_HOME, "HOME" },
@@ -1231,7 +1231,7 @@ void np_act(int a, int i)
         }
         K.on = 1;
         K.key = ev->key;
-        K.dir = ev->key == KEY_UP ? 1 : -1;
+        K.dir = ev->key == KEY_VOL_UP ? 1 : -1;
         K.t0 = ev->t_ms;
         K.from = (uint32_t)player_get_position_ms();
         K.to = seek_target(0);
@@ -2214,8 +2214,8 @@ const page_t pg_slider = {
  * PLAY the next band, PLAY held the band to 0 dB. Each change is heard at once. Its code is
  * ui/eq_page.c, in an overlay (startup/ap_ovl.c ap_eq). */
 static const keydef_t k_eqed[] = {
-    { KEY_UP, IG_DOWN, A_VOL_UP, "+" }, { KEY_UP, IG_REPEAT, A_VOL_UP, NULL },
-    { KEY_DOWN, IG_DOWN, A_VOL_DN, MINUS }, { KEY_DOWN, IG_REPEAT, A_VOL_DN, NULL },
+    { KEY_VOL_UP, IG_DOWN, A_VOL_UP, "+" }, { KEY_VOL_UP, IG_REPEAT, A_VOL_UP, NULL },
+    { KEY_VOL_DN, IG_DOWN, A_VOL_DN, MINUS }, { KEY_VOL_DN, IG_REPEAT, A_VOL_DN, NULL },
     { KEY_SELECT, IG_TAP, A_DONE, "NEXT" }, { KEY_SELECT, IG_HOLD, A_DEFAULT, "0 dB" },
     { KEY_MENU, IG_TAP, A_NP, "PLAYING" },
     { KEY_BACK, IG_TAP, A_CANCEL, "BACK" }, { KEY_BACK, IG_HOLD, A_HOME, "HOME" },

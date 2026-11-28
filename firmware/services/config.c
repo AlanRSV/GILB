@@ -63,7 +63,8 @@ void config_defaults(void)
     g_cfg.bt_fixed = 1;                      /* (off: the player's volume) */
     g_cfg.display = CFG_DISPLAY_AUTO;
     g_cfg.hifi = 0;                          /* auto */
-    g_cfg.cpu_b = CFG_CPU_B_96;              /* the FLAC point off until asked for (services/cpuclk.h) */
+    g_cfg.cpu_b = CFG_CPU_B_AUTO;            /* the FLAC point for the tracks that need it (services/cpuclk.h;
+                                                at 96 MHz 24/192 FLAC stuttered on the 512 MB board, 2026-11-28) */
     g_cfg.theme = 0;                         /* Classic */
     g_cfg.retro_theme = 0;                   /* LCD (Look: Retro's own list) */
     g_cfg.layout[0][0] = g_cfg.layout[1][0] = 0;   /* Built-in */
@@ -326,7 +327,7 @@ static int text_of(char *t, unsigned long cap)
             return n + d;
         n += d;
     }
-    if (g_cfg.cpu_b && g_cfg.cpu_b < 3u) {          /* (written only when not 96) */
+    if (g_cfg.cpu_b != CFG_CPU_B_AUTO && g_cfg.cpu_b < 3u) {   /* (written only when not auto) */
         int d = snprintf(t + n, cap - (unsigned long)n, "cpu_b=%s\n", k_cpu_b[g_cfg.cpu_b]);
 
         if (d < 0 || (unsigned long)(n + d) >= cap)

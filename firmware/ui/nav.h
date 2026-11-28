@@ -30,6 +30,18 @@
 #define KEY_LIST_DN KEY_DOWN
 #endif
 
+/* The volume key that raises a value (the volume, a slider, an EQ band, the brightness shortcut;
+ * seeking forward): VOL+ by default. A build with SWAP_VOLUME=1 (make; -DRECHORD_VOLUME_SWAPPED=1)
+ * gives it to VOL- (a 512 MB tester, 2026-11-28: lists as REVERSE_LISTS=1, the volume the other
+ * way). Lists keep KEY_LIST_*; the power-on keys keep theirs. Key table data only: no code. */
+#if defined(RECHORD_VOLUME_SWAPPED) && RECHORD_VOLUME_SWAPPED
+#define KEY_VOL_UP KEY_DOWN
+#define KEY_VOL_DN KEY_UP
+#else
+#define KEY_VOL_UP KEY_UP
+#define KEY_VOL_DN KEY_DOWN
+#endif
+
 /* ---- actions ---- */
 enum {
     A_NONE = 0,

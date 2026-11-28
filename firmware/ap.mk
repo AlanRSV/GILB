@@ -188,6 +188,9 @@ BOARD ?= 512m
 BOARD_ID := $(if $(filter 8g,$(BOARD)),1,2)
 # REVERSE_LISTS=1: VOL- moves up in lists, VOL+ down (ui/nav.h KEY_LIST_UP)
 REVERSE_LISTS ?= 0
+# SWAP_VOLUME=1: VOL- raises the volume (and sliders, EQ bands, seeking forward), VOL+ lowers it
+# (ui/nav.h KEY_VOL_UP)
+SWAP_VOLUME ?= 0
 # PROGRAMS=1: a beta build, with Settings > System > Programs (docs/PROGRAMS.md). Off in normal and
 # release builds (release/build.sh): the program loader, its API and the USB keyboard are still being
 # tested, and nobody should get them by accident.
@@ -199,7 +202,7 @@ AP_CFLAGS := $(AP_ARCH_FLAGS) -Os -Wall \
   -Wno-builtin-declaration-mismatch -Wno-incompatible-pointer-types \
   -Wno-return-mismatch -Wno-int-conversion -Wno-return-type \
   -ffunction-sections -fdata-sections -MMD -MP -fcommon \
-  -DRECHORD_AP_BUILD -DBOARD=$(BOARD_ID) -DRECHORD_LISTS_REVERSED=$(REVERSE_LISTS) \
+  -DRECHORD_AP_BUILD -DBOARD=$(BOARD_ID) -DRECHORD_LISTS_REVERSED=$(REVERSE_LISTS) -DRECHORD_VOLUME_SWAPPED=$(SWAP_VOLUME) \
   -DGILB_PROGRAMS=$(PROGRAMS) \
   $(addprefix -I,$(AP_INCLUDE_DIRS)) \
   -include firmware/compat/armcc_compat.h

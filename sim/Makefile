@@ -16,8 +16,10 @@ BOARD   ?= 512m
 BOARD_ID := $(if $(filter 8g,$(BOARD)),1,2)
 # REVERSE_LISTS=1: VOL- moves up in lists (firmware/ui/nav.h), as in the firmware build
 REVERSE_LISTS ?= 0
-# objects per board and key option (both are -D)
-OBJ     := $(OUT)/obj-$(BOARD)$(if $(filter 1,$(REVERSE_LISTS)),-rl)
+# SWAP_VOLUME=1: VOL- raises the volume (firmware/ui/nav.h KEY_VOL_UP), as in the firmware build
+SWAP_VOLUME ?= 0
+# objects per board and key option (all are -D)
+OBJ     := $(OUT)/obj-$(BOARD)$(if $(filter 1,$(REVERSE_LISTS)),-rl)$(if $(filter 1,$(SWAP_VOLUME)),-sv)
 
 CC      ?= cc
 SDL_CFLAGS := $(shell sdl2-config --cflags)
@@ -27,7 +29,7 @@ SDL_LIBS   := $(shell sdl2-config --libs)
 # 64-bit PC the dangerous ones (a pointer through an int, a function used without a prototype)
 # are errors here, so the simulator never runs code that would silently truncate a pointer.
 CFLAGS  ?= -O1 -g
-CFLAGS  += -std=gnu11 -D_DEFAULT_SOURCE -DRECHORD_SIM -DRECHORD_AP_BUILD -DBOARD=$(BOARD_ID) -DRECHORD_LISTS_REVERSED=$(REVERSE_LISTS) \
+CFLAGS  += -std=gnu11 -D_DEFAULT_SOURCE -DRECHORD_SIM -DRECHORD_AP_BUILD -DBOARD=$(BOARD_ID) -DRECHORD_LISTS_REVERSED=$(REVERSE_LISTS) -DRECHORD_VOLUME_SWAPPED=$(SWAP_VOLUME) \
            -Wall -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function \
            -Wno-unused-but-set-variable -Wno-missing-braces -Wno-format-truncation \
            -Wno-stringop-truncation -Wno-misleading-indentation -Wno-address-of-packed-member \
