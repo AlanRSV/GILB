@@ -49,6 +49,13 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
 - **Programs are a beta** (the user's ask, 2026-11-26): only images built with **`PROGRAMS=1`** have
   Settings › System › Programs. Build the user's own test images with it; normal and release builds leave it out.
 - Publish nothing (GitHub releases, pre-releases) without the user's yes in the chat.
+- **GitHub account hidden (2026-11-28):** since about 16:00 the AlanRSV account, its repos, releases and
+  issues answer 404 to anyone not signed in (an account flag; only GitHub Support can lift it; the user
+  is to file it). Pushes still work but no longer reach Railway. The download site (`site/`) shows a
+  "GitHub repository is currently down" bar with the Discord invite (discord.gg/v25caFa5RT), deployed
+  straight to Railway with its CLI: `~/.local/node/bin/railway` in WSL (signed in), from a clean copy
+  (`git archive HEAD` plus the working `site/`) in `~/gilb-site-upload`, linked to project
+  vivacious-optimism, service GILB: `railway up --ci`. Remove the bar once GitHub is back.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.
