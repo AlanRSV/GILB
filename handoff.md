@@ -219,7 +219,7 @@ screen-off gap fix, sharp covers, the FLAC point by default for 24/192, POWER wa
 `build/release-512m/`; its notes describe the keys and say the 24/192 fix awaits the tester's confirmation)
 and the one below. The user had the older ones removed (2026-11-28): the releases v2026.11.26-512m-beta,
 v2026.11.26-early, v2026.11.27-early and v2026.11.28-512m-beta are deleted, their tags kept. Issues #2 and
-#3 still link v2026.11.28-512m-beta. Doom is zipped as `DOOM-GILB.zip` (GitHub refuses `.APP` files; no WAD and no songs, which can't
+#3 have a comment pointing to beta 2. Doom is zipped as `DOOM-GILB.zip` (GitHub refuses `.APP` files; no WAD and no songs, which can't
 be shared). **v2026.11.27-early-2** (2026-11-27, from a039128): Programs
 API 6, Doom at 224 MHz and its fixes (`HIFIEC90.IMG` SHA-256
 2AC936DEB0EFB67005E562C61192A5D2DB70F31C46B3C89DF5D81F3ED6D00BBD). Early betas are built by hand:
