@@ -46,16 +46,28 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   Core A after all three: 8 GB+Programs 3160 B free (88 above the floor), 512 MB 3340. The batch's
   image: `build/test-512m-batch/MINIV900.IMG` (`REVERSE_LISTS=1 SWAP_VOLUME=1`, SHA-256
   2E9222EB...2323), not yet on a player.
+- **The FLAC point failed on the 512 MB player (Nya's log, 2026-11-28):** "core B did not finish", every
+  core-B value 0. A study of stock (MINIV400 vs HIFIEC40) found the same 1344/224/448 point and no
+  voltage step on both boards; GILB's point has likely never run with core B awake on any board
+  (every log: "0 boots tried"). Suspect: GILB's hold/wake (core B in WFI for a mailbox ping), never run
+  on a device; stock's core B polls through the switch. **Fix 1 (uncommitted):** `as_ping_b` writes
+  A2B_CMD0 then A2B_DATA0 as stock; `b_hold` polls every few us instead of WFI; the self-test logs
+  core B's st_b_state/state/cmd/hold/rel, and a failure no longer overwrites the switch's register
+  lines (they show the FLAC point's). Test image `build/test-512m-wake/MINIV900.IMG` (SHA-256
+  615E9505...1787). Core A: 8 GB+Programs 3128 B free (56 above the floor), 512 MB 3308. Not
+  testable in the simulator (no core B). If B wakes but hangs at 448: a 512 MB-only b_div 4 (336 MHz).
 - **Programs are a beta** (the user's ask, 2026-11-26): only images built with **`PROGRAMS=1`** have
   Settings › System › Programs. Build the user's own test images with it; normal and release builds leave it out.
 - Publish nothing (GitHub releases, pre-releases) without the user's yes in the chat.
-- **GitHub account hidden (2026-11-28):** since about 16:00 the AlanRSV account, its repos, releases and
-  issues answer 404 to anyone not signed in (an account flag; only GitHub Support can lift it; the user
-  is to file it). Pushes still work but no longer reach Railway. The download site (`site/`) shows a
-  "GitHub repository is currently down" bar with the Discord invite (discord.gg/v25caFa5RT), deployed
-  straight to Railway with its CLI: `~/.local/node/bin/railway` in WSL (signed in), from a clean copy
-  (`git archive HEAD` plus the working `site/`) in `~/gilb-site-upload`, linked to project
-  vivacious-optimism, service GILB: `railway up --ci`. Remove the bar once GitHub is back.
+- **GitHub account was hidden (2026-11-28, about 16:00):** the AlanRSV account answered 404 to the
+  public; public again by 2026-11-29 ~02:00. The site's "GitHub is down" bar is removed (deployed); the
+  Discord nav link stays and the beta sections link both Discord and GitHub issues. If pushes still
+  don't reach Railway, deploy with its CLI: `~/.local/node/bin/railway` in WSL (signed in), from a clean
+  copy (`git archive HEAD` plus the working `site/`) in `~/gilb-site-upload`, linked to project
+  vivacious-optimism, service GILB: `railway up --ci`.
+- **Alef's ECHOLOG (issue #3, 2026-11-29, a second 512 MB board, beta 2):** the FLAC point self-test fails
+  exactly like Nya's: "core B did not finish in 320199 us", B 0.000 MHz, B code 00000000 (core B never
+  ran at all). Bluetooth, USB DAC, microSD and the self-test (bar keys) were fine.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.
