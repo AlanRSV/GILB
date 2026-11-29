@@ -90,6 +90,8 @@ int board_usb_supply(int mode)
 #endif
 }
 
+int board_usb_switchable(void) { return BOARD == BOARD_512M && s_strap == 1; }
+
 /* Called by board_power_off() before the supply is cut. */
 void board_power_off_pins(void)
 {

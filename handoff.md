@@ -68,6 +68,15 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
 - **Alef's ECHOLOG (issue #3, 2026-11-29, a second 512 MB board, beta 2):** the FLAC point self-test fails
   exactly like Nya's: "core B did not finish in 320199 us", B 0.000 MHz, B code 00000000 (core B never
   ran at all). Bluetooth, USB DAC, microSD and the self-test (bar keys) were fine.
+- **Fix 1 works (Nya's ECHOLOG_6, 2026-11-29):** the FLAC point self-test passed on the 512 MB board
+  (A 224, B 448 MHz, st_b_state 2); 14 tracks of 24/192 played, 4 single underruns right after key
+  presses. **Batch 2026-11-29 (uncommitted, sent to #bug-reports as build/test-512m-batch/MINIV900.IMG,
+  SHA-256 942f9aa9...1902):** fix 1; POWER in USB DAC mode (uac_tick now does the main loop's POWER
+  arming: from boot straight into DAC, every press was ignored); DAC power reads "Always charges"
+  where `board_usb_switchable()` is 0 (8 GB, and the 512 MB board with strap 0, which both testers
+  have); the shortcut chord only works VOL+ first (VOL- reads 0 on the ladder and hides VOL+): KEYS.md
+  and the lock toast say so. Core A 512 MB: 3232 B free. The 8 GB + Programs build was 3128 B before
+  this batch and probably drops under the 3072 floor now: check before the next 8 GB build.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.

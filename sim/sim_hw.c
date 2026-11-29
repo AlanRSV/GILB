@@ -241,7 +241,8 @@ void board_reboot_rockusb(void)
 
 int board_check(uint32_t emmc_sectors) { return 1; }
 const char *board_name(void) { return BOARD == BOARD_8G ? "8 GB (sim)" : "512 MB (sim)"; }
-int board_usb_supply(int mode) { return 0; }
+int board_usb_supply(int mode) { return BOARD == BOARD_512M ? 0 : -1; }   /* (the 8 GB board cannot) */
+int board_usb_switchable(void) { return BOARD == BOARD_512M; }
 
 /* ---- boot trail, crash record, watchdog: nothing to keep between runs ------------------------ */
 

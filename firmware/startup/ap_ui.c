@@ -923,8 +923,13 @@ OVL_TEXT(usbdac) static void dac_power_only(void)
 OVL_TEXT(usbdac) static int uac_tick(void)
 {
     input_event_t ev;
+    int power = keys_power();
 
-    input_scan(keys_adc(), keys_power());   /* (the watchdog: a loop that scans the keys is alive) */
+    if (power && !s_power)                  /* the main loop's POWER arming, which does not run here: */
+        s_power_press_ok = s_power_armed;   /* straight from boot into DAC mode, every press was ignored */
+    s_power_armed |= !power;                /* (the 512 MB testers, 2026-11-29) */
+    s_power = power;
+    input_scan(keys_adc(), power);          /* (the watchdog: a loop that scans the keys is alive) */
     input_set_repeat(nav_volume_keys() ? INPUT_REPEAT_VOLUME : INPUT_REPEAT_LIST);
     while (input_next(&ev) > 0)
         nav_key(&ev);

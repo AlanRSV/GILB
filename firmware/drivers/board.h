@@ -46,6 +46,7 @@ int board_adc_ch2(void);
  * keeps both pins high there; the 8 GB board). */
 enum { BOARD_SUPPLY_NORMAL = 0, BOARD_SUPPLY_BATTERY = 1, BOARD_SUPPLY_VBUS = 2 };
 int board_usb_supply(int mode);
+int board_usb_switchable(void);         /* 1 where board_usb_supply() works (no pins touched) */
 
 /* Reboot into the boot ROM's USB loader (rockusb, 2207:262d): the way back that needs none of our
  * drivers -- the ROM drives the storage itself, and a computer reinstalls with rkdeveloptool

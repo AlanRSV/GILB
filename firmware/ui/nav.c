@@ -972,7 +972,7 @@ void nav_key(const input_event_t *ev)
     }
     if (g_locked) {
         if (ev->gesture == IG_TAP)        /* (on the release: the chord that unlocks starts with a VOL press) */
-            nav_toast(ICON_LOCK, TOAST_WARN, "Keys locked: VOL+ & VOL\xE2\x88\x92, then MENU");
+            nav_toast(ICON_LOCK, TOAST_WARN, "Keys locked: VOL+ then VOL\xE2\x88\x92, then MENU");
         return;
     }
     d = lookup(nav_top(), ev);

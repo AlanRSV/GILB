@@ -34,7 +34,7 @@ build. (Code: `firmware/ui/nav.h`, `KEY_LIST_UP` and `KEY_VOL_UP`.)
 | MENU | Switch between Now Playing and the library |
 | MENU hold | Options for the current screen |
 | PLAY hold (on a menu or Settings) | Go to Now Playing |
-| VOL+ and VOL- together | The shortcut bar (below) |
+| VOL+ held, then VOL- | The shortcut bar (below) |
 
 ## Lists (Folders, the Library, Settings)
 
@@ -71,7 +71,9 @@ The music keeps playing, and these still work without looking:
 
 ## The shortcut bar
 
-Press **VOL+ and VOL- together** (hold one, then press the other). A bar appears at the top for
+Hold **VOL+**, then press **VOL-** while still holding it. The order matters: the player cannot
+see VOL+ once VOL- is down (both buttons share one wire), so starting with VOL- only changes the
+volume or moves in a list. Hold VOL+ for a moment (about 0.2 s) before pressing VOL-. A bar appears at the top for
 2 seconds; press one of these while it shows:
 
 | Button | What it does |
@@ -85,7 +87,7 @@ If nothing is pressed, the bar goes away by itself.
 
 **Locked keys:** while locked, every button but POWER does nothing (a tap shows how to unlock).
 Lock from the shortcut bar (MENU), from Options (MENU hold) or from the power menu (POWER hold 1 s);
-unlock with **VOL+ and VOL- together, then MENU**.
+unlock with **VOL+ held, then VOL-, then MENU**.
 
 ## Values and editors (sliders, the Custom EQ)
 

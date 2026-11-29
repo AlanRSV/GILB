@@ -223,11 +223,16 @@ enum { AS_PROBE_NONE = 0, AS_PROBE_RUNNING = 1, AS_PROBE_DONE = 2, AS_PROBE_NOIM
  * FreqSetPrevProcess 0x03068678 [code]). Core A pings after writing rel_seq or cmd. */
 #define AS_MBOX_A2B_EN    (*(volatile uint32_t *)0x40110000u)
 #define AS_MBOX_A2B_ST    (*(volatile uint32_t *)0x40110004u)
+#define AS_MBOX_A2B_CMD0  (*(volatile uint32_t *)0x40110008u)
 #define AS_MBOX_A2B_DATA0 (*(volatile uint32_t *)0x4011000Cu)
 #define AS_MBOX_B_IRQ     9u
+/* As stock: the command word, then the data word (stock writes BB_HOLD / BB_HOLD_EXIT to A2B_CMD0, then
+ * 0 to A2B_DATA0, 0x03068B94 / 0x03068E98 [code]). Core B no longer depends on the ping (b_hold polls,
+ * since the WFI wake never came on the 512 MB board, 2026-11-28); it is kept as stock's handshake. */
 static inline void as_ping_b(void)
 {
     __asm__ volatile ("dsb" ::: "memory");
+    AS_MBOX_A2B_CMD0 = 1u;
     AS_MBOX_A2B_DATA0 = 1u;
 }
 

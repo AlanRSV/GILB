@@ -60,6 +60,9 @@ static volatile int s_off_boot;            /* refused for a too fast peripheral 
 static struct {
     uint32_t us, a_cyc, a_ticks, a_sig, a_march, a_code, unlock;
     uint32_t b_cyc, b_ticks, b_sig, b_high, b_high_kib, b_low, b_code, b_unlock;
+    /* at the end of the wait for B (did it wake at all?): st_b_state, its state, the command it was
+     * given, hold_seq / rel_seq (the 512 MB tester's failure, 2026-11-28, could not tell) */
+    uint32_t b_st, b_as, b_cmd, b_hold, b_rel;
     unsigned stage;
     volatile int done;
 } s_st;
@@ -375,6 +378,11 @@ static unsigned selftest(void)
         if (clock_timer_ticks(t0, clock_timer_now()) > 300000u * 24u)
             break;
     s_st.unlock = unlock;
+    s_st.b_st = AS->st_b_state;
+    s_st.b_as = AS->state;
+    s_st.b_cmd = AS->cmd;
+    s_st.b_hold = AS->hold_seq;
+    s_st.b_rel = AS->rel_seq;
     s_st.b_cyc = AS->st_b_cyc;
     s_st.b_ticks = AS->st_b_ticks;
     s_st.b_sig = AS->st_b_sig;
@@ -437,10 +445,9 @@ int cpuclk_switch(unsigned want, int b_held)
         stage = ST_LOCK;
     } else if (test) {
         stage = selftest();
-        if (stage != ST_OK) {
+        if (stage != ST_OK)              /* (no sw_record: the switch's register lines stay the FLAC point's,
+                                          * which a failure's log needs; they used to show the UI point's) */
             clock_set_point(CLOCK_POINT_UI, 1u << I2S_DMA_CH, &s_sw);
-            sw_record();
-        }
     }
     if (test)
         clock_hold_end();
@@ -501,6 +508,10 @@ OVL_TEXT(viz) __attribute__((noinline)) int cpuclk_log_selftest(void)
                "code A %08x/%08x B %08x/%08x", (unsigned)s_st.a_sig, (unsigned)s_st.b_sig, (unsigned)ST_KERNEL_SIG,
                (unsigned)s_st.a_march, (unsigned)s_st.b_high, (unsigned)s_st.b_high_kib, (unsigned)s_st.b_low,
                (unsigned)s_st.a_code, (unsigned)s_a_code_ref, (unsigned)s_st.b_code, (unsigned)s_b_code_ref);
+    log_printf("cpuclk: self-test core B: st_b_state %u (0 never started, 1 running, 2 done), state %u, cmd %u, "
+               "hold %u rel %u%s", (unsigned)s_st.b_st, (unsigned)s_st.b_as, (unsigned)s_st.b_cmd,
+               (unsigned)s_st.b_hold, (unsigned)s_st.b_rel,
+               s_st.stage ? " (the switch's register lines are the FLAC point's)" : "");
     if (s_st.stage)
         log_printf("cpuclk: failed at %u: back at the UI point (96 MHz), off for this build", s_st.stage);
     return 0;

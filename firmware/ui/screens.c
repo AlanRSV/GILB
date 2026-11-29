@@ -1866,6 +1866,12 @@ static const char *const n_cpu[] = { "Auto", "Max" };
 static const char *const n_usb[] = { "Ask", "USB disk", "USB DAC", "Charge only" };
 static const char *const n_vbus[] = { "Port", "GPIO2.1" };
 static const char *const n_dacp[] = { "Battery", "Charge", "Power only" };
+static void apply_dacp(void)          /* boards whose charging cannot be switched off (the 8 GB, one of the
+                                       * 512 MB boards): it stays Charge, shown as such (testers, 2026-11-29) */
+{
+    if (!board_usb_switchable())
+        g_cfg.dac_charge = CFG_DAC_CHARGE;
+}
 static const char *const n_rg[] = { "Off", "Track", "Album" };
 static const char *const n_clock[] = { "12-hour", "24-hour", "Off" };
 static const char *const n_grid[] = { "Cover & year", "Cover, name & year" };
@@ -1917,7 +1923,7 @@ static const set_t g_usb[] = {
     { ICON_USB, S_CHOICE, 4, CFG_USB_ASK, "On cable connect", &g_cfg.usb, n_usb },
     { ICON_USBC, S_CYCLE, 2, 0, "USB-C earphones", &g_cfg.usb_out, n_offon },
     { ICON_USBC, S_CYCLE, 2, 0, "USB-C power", &g_cfg.usb_vbus, n_vbus },
-    { ICON_CHARGE, S_CYCLE, 3, CFG_DAC_BATTERY, "DAC power", &g_cfg.dac_charge, n_dacp },
+    { ICON_CHARGE, S_CYCLE, 3, CFG_DAC_BATTERY, "DAC power", &g_cfg.dac_charge, n_dacp, apply_dacp },
 };
 static const set_t g_system[] = {
     { ICON_UPDATE, S_DO, 0, 0, "Firmware update", 0, 0, ap_update },
@@ -1961,6 +1967,8 @@ static const char *set_value(const set_t *s, char *b, int cap)
     switch (s->kind) {
     case S_CYCLE:
     case S_CHOICE:
+        if (s->fn == apply_dacp && !board_usb_switchable())
+            return "Always charges";   /* (what this board does, whatever is saved; the toast too) */
         return s->names[*s->field < s->n ? *s->field : 0];
     case S_SLIDER:
         snprintf(b, (unsigned)cap, "%u / %u", *s->field, s->n);

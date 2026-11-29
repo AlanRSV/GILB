@@ -484,13 +484,19 @@ static void b_hold(void)
     AS->state = AS_B_HELD;
     __asm__ volatile ("dmb" ::: "memory");
     AS->hold_seq = seq;
+    /* Awake, a look at the shared block every few microseconds, as stock's BBSystemBIsr polls A2B_CMD0
+     * every 5 us through the switch (SDK bbsystem/BSP2.c). It used to WFI for the mailbox's wake: on the
+     * 512 MB board that wake never came (2026-11-28: the FLAC point's self-test found every core-B value
+     * 0). A hold lasts milliseconds, at a point switch: the cost is nothing. The loop runs from B's own
+     * RAM and reads only its shared block (B's RAM too): no load on core A's bus. */
     while (AS->rel_seq != seq) {
         if (AS->cmd == AS_CMD_SELFTEST) {
             b_selftest();
             AS->cmd = AS_CMD_NONE;
             continue;
         }
-        __asm__ volatile ("dsb\n wfi" ::: "memory");
+        for (volatile unsigned i = 0; i < 256u; i++)   /* (~5 us at 448 MHz, ~25 at 96) */
+            ;
         AS_MBOX_A2B_ST = 1u;
         B_NVIC_ICPR0 = 1u << AS_MBOX_B_IRQ;
         __asm__ volatile ("dmb" ::: "memory");
