@@ -30,6 +30,9 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   on the player, and replies "Looks right", "All works" and so on.
 - **Commit straight to `main`, and only when the user says "Commit and push."** End every commit message with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **512 MB tester builds, from 2026-11-29: `REVERSE_LISTS=0 SWAP_VOLUME=0`** (Nya in #feature-ideas: both
+  follow the on-screen bar; VOL+ up in lists and VOL+ louder). Sent as build/test-512m-keys/MINIV900.IMG
+  (SHA-256 37255247...fccb) in #bug-reports, replacing build/test-512m-batch; the note below is older.
 - Always build with **`REVERSE_LISTS=1`**, because the user wants VOL- to move up in lists. **Except the
   512 MB tester's builds:** `REVERSE_LISTS=1 SWAP_VOLUME=1` (the tester's ask, 2026-11-28: lists as
   before, the volume the other way: VOL- raises it; `SWAP_VOLUME` also flips sliders, EQ bands,
@@ -337,6 +340,11 @@ Dropped or set aside:
 
 Still open:
 
+- **Core A cleanup batch (waiting for the user's go, 2026-11-29):** see `build/reports/CORE_MEMORY_STUDY.md`.
+  8 GB + Programs is only 4 B above the 3072 B floor. Low-risk first batch, about 2.1 KB: the USB DAC
+  screen's code into the usbdac overlay (about 950 B, test on the player), step numbers instead of names
+  in `k_psteps` (about 650 B), and the quick link tweaks (`--sort-section=alignment`, FW_CODE to
+  0x03077900, unsigned `ppm()`; about 520 B). Bigger options, with more risk, are in the report.
 - **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
   (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
   the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once
