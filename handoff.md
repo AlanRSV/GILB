@@ -33,7 +33,11 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
 - **512 MB tester builds, from 2026-11-29: `REVERSE_LISTS=0 SWAP_VOLUME=0`** (Nya in #feature-ideas: both
   follow the on-screen bar; VOL+ up in lists and VOL+ louder). Sent as build/test-512m-keys/MINIV900.IMG
   (SHA-256 37255247...fccb) in #bug-reports, replacing build/test-512m-batch; the note below is older.
-  That image (from 7361cc9) **is now the public 512 MB beta 2** (2026-11-29: the GitHub asset and notes
+  **Since 2026-11-30 the public 512 MB beta 2 is a clean build of ee88617** (the SD fix too; SHA-256
+  428231174FA5BE105D5DB34F2DD606DB068A6B6F6ECC0A72D27A6868914C6274, in `build/release-512m/`, built in a
+  fresh WSL clone, ~/gilb-clean, because `make clean` deletes all of build/; GitHub asset and notes
+  replaced, a new #512mb-builds post, the previous one marked replaced; the site and the download link
+  checked). Before that, the image from 7361cc9 was beta 2 (2026-11-29: the GitHub asset and notes
   replaced, a new post in #512mb-builds, the old one marked replaced; the site reads it from GitHub).
 - **SD card put in while on (2026-11-29; arcmlr confirmed it on a 512 MB player 2026-11-30):** an empty slot reads "card in", so a card put in
   later was never seen. `services/sdcard.c` now retries the card every 2 s while "in" and unmounted (no
