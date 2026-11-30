@@ -1775,7 +1775,7 @@ const page_t pg_usbdisk = { .name = "usbdisk", .kind = PK_CUSTOM, .icon = ICON_U
 
 /* ---- Settings (groups of rows that are data) --------------------------------------------------- */
 
-enum { S_CYCLE, S_CHOICE, S_SLIDER, S_THEME, S_OPEN, S_DO, S_INFO, S_LAYOUT };
+enum { S_CYCLE, S_CHOICE, S_SLIDER, S_THEME, S_OPEN, S_DO, S_INFO, S_LAYOUT, S_LOOK };
 typedef struct {
     uint8_t icon, kind, n, def;
     const char *label;
@@ -1824,6 +1824,7 @@ static void look_set(void)
  * when the picker opens (the lay overlay reads the folder). */
 static char s_lay_names[LAY_FILES + 1][LAY_NAME];
 static uint8_t s_lay_cnt, s_lay_pick;
+uint8_t g_lay_own;                       /* (ui/layout.h: set by the lay overlay) */
 
 static void lay_list(void)
 {
@@ -1843,6 +1844,49 @@ static void lay_apply(void)
     g_lay_key = -1, g_lscr_id = 0;
     ap_lay_load();
     frame_invalidate();                       /* (parsed again at the next draw) */
+}
+
+/* Display > Look (the user's plan, 2026-11-30): Modern, Retro, then the bundles on the player: a theme of
+ * either Look with a layout file of its own name (as GILB's Land saves one; ui/layout.c then brings that
+ * layout with the theme, rule A). Picking a bundle sets the Look its theme belongs to and that theme; the
+ * list previews as the cursor moves and BACK puts all back, as the Theme list does. Picking Modern or Retro
+ * while a bundle of that Look is on goes to the Look's first theme: out of the bundle. Entry e: 0 Modern,
+ * 1 Retro, 2.. s_bun[e - 2] = look << 7 | the theme's index in that Look's list. */
+static uint8_t s_bun[LAY_FILES], s_bun_n, s_look0, s_th0[2];
+
+static void look_list(void)
+{
+    s_bun_n = 0;
+    lay_list();                           /* (GILB/LAYOUTS/'s names: s_lay_names[1..]) */
+    for (int r = 0; r < 2; r++)
+        for (int i = 0; theme_name_look(r, i) && i < 0x80 && s_bun_n < LAY_FILES; i++)
+            for (int k = 1; k < s_lay_cnt; k++)
+                if (!strcasecmp(theme_name_look(r, i), s_lay_names[k])) {
+                    s_bun[s_bun_n++] = (uint8_t)(r << 7 | i);
+                    break;
+                }
+}
+
+static int bundle_of(int look, int theme)   /* its entry, or 0 */
+{
+    for (int k = 0; k < s_bun_n; k++)
+        if (s_bun[k] == (uint8_t)(look << 7 | theme))
+            return k + 2;
+    return 0;
+}
+
+static void look_pick(int e)
+{
+    g_cfg.theme = s_th0[0], g_cfg.retro_theme = s_th0[1];   /* (from what was on: a preview changes nothing else) */
+    if (e < 2) {
+        g_cfg.look = (uint8_t)e;
+        if (bundle_of(e, *theme_sel()))
+            *theme_sel() = 0;
+    } else {
+        g_cfg.look = (uint8_t)(s_bun[e - 2] >> 7);
+        *theme_sel() = (uint8_t)(s_bun[e - 2] & 0x7Fu);
+    }
+    look_set();
 }
 
 static void theme_refresh(void)
@@ -1906,7 +1950,7 @@ static const set_t g_playback[] = {
     { ICON_LIBRARY, S_CYCLE, 2, LIB_DATA_SD, "Library data", &g_cfg.libdata, n_libdata, apply_libdata },   /* library */
 };
 static const set_t g_display[] = {
-    { ICON_SUN, S_CYCLE, 2, 0, "Look", &g_cfg.look, n_look, look_set },   /* Modern, or Retro (ui/retro.c) */
+    { ICON_SUN, S_LOOK, 2, 0, "Look", &g_cfg.look, n_look, look_set },   /* Modern, Retro (ui/retro.c), or a bundle */
     { ICON_SUN, S_THEME, 0, 0, "Theme", &g_cfg.theme, 0, theme_apply },
     { ICON_SUN, S_LAYOUT, 0, 0, "Layout", &s_lay_pick, 0, lay_apply },   /* (docs/LAYOUTS.md) */
     { ICON_UPDATE, S_DO, 0, 0, "Refresh themes", 0, 0, theme_refresh },   /* (RECHORD/THEMES/: theme/theme_store.c) */
@@ -1980,9 +2024,13 @@ static const char *set_value(const set_t *s, char *b, int cap)
         return b;
     case S_THEME:
         return theme_name(*theme_sel()) ? theme_name(*theme_sel()) : "";
+    case S_LOOK:                          /* (a bundle on: its name; g_lay_own, ui/layout.c) */
+        return g_lay_own && theme_name(*theme_sel()) ? theme_name(*theme_sel()) : n_look[g_cfg.look ? 1 : 0];
     case S_LAYOUT: {
         const char *l = g_cfg.layout[g_cfg.look ? 1 : 0];
 
+        if (g_lay_own && theme_name(*theme_sel()))
+            return theme_name(*theme_sel());   /* (the layout in use: the bundle's own, ui/layout.c rule A) */
         return l[0] ? l : "Built-in";
     }
     case S_INFO:
@@ -2061,6 +2109,11 @@ static void set_act(int a, int i)
         nav_toast(s->icon, TOAST_TEXT, "%s: %s", s->label, set_value(s, b, sizeof b));
         list_row_changed(i);
         break;
+    case S_LOOK:
+        look_list();
+        s_edit = s;
+        nav_push(&pg_choice, 0);
+        break;
     case S_LAYOUT:
         lay_list();
         /* fall through */
@@ -2100,14 +2153,19 @@ const page_t pg_set = {
 /* The choice list: radio marks, the cursor on the current value; the theme previews as it moves. */
 static int s_preview = -1;
 
-static int ch_count(void) { return s_edit->kind == S_THEME ? theme_count() : s_edit->kind == S_LAYOUT ? s_lay_cnt : s_edit->n; }
+static int ch_count(void)
+{
+    return s_edit->kind == S_THEME ? theme_count() : s_edit->kind == S_LAYOUT ? s_lay_cnt :
+           s_edit->kind == S_LOOK ? 2 + s_bun_n : s_edit->n;
+}
 
 static void ch_row(int i, row_t *r)
 {
     r->id = (uint16_t)i;
     r->flags = R_RADIO | (i == s_orig ? R_ON : 0);
     snprintf(r->text, sizeof r->text, "%s", s_edit->kind == S_THEME ? theme_name(i) :
-             s_edit->kind == S_LAYOUT ? s_lay_names[i] : s_edit->names[i]);
+             s_edit->kind == S_LAYOUT ? s_lay_names[i] :
+             s_edit->kind == S_LOOK && i >= 2 ? theme_name_look(s_bun[i - 2] >> 7, s_bun[i - 2] & 0x7F) : s_edit->names[i]);
 }
 
 static void ch_title(char *o, int cap) { snprintf(o, (unsigned)cap, "%s", s_edit->label); }
@@ -2116,6 +2174,12 @@ static void ch_enter(int first)
 {
     if (first) {
         s_orig = *(s_edit->kind == S_THEME ? theme_sel() : s_edit->field);
+        if (s_edit->kind == S_LOOK) {    /* (the entry on, and all a preview can change) */
+            s_look0 = g_cfg.look, s_th0[0] = g_cfg.theme, s_th0[1] = g_cfg.retro_theme;
+            s_orig = (uint8_t)bundle_of(g_cfg.look, *theme_sel());
+            if (!s_orig)
+                s_orig = g_cfg.look ? 1u : 0u;
+        }
         s_preview = s_orig;
         nav_set_cursor(s_orig);
     }
@@ -2123,6 +2187,10 @@ static void ch_enter(int first)
 
 static void ch_tick(void)
 {
+    if (s_edit->kind == S_LOOK && nav_cursor() != s_preview) {
+        s_preview = nav_cursor();
+        look_pick(s_preview);             /* the whole bundle: its Look, theme and layout */
+    }
     if (s_edit->kind == S_THEME && nav_cursor() != s_preview) {
         s_preview = nav_cursor();
         theme_load_index(s_preview);      /* the whole screen in that theme (one full frame) */
@@ -2132,11 +2200,17 @@ static void ch_tick(void)
 
 static void ch_act(int a, int i)
 {
-    if (a == A_OPEN) {
+    if (a == A_OPEN && s_edit->kind == S_LOOK) {
+        look_pick(i);
+        config_save_later();
+    } else if (a == A_OPEN) {
         *(s_edit->kind == S_THEME ? theme_sel() : s_edit->field) = (uint8_t)i;
         if (s_edit->fn)
             s_edit->fn();
         config_save_later();
+    } else if (a == A_CANCEL && s_edit->kind == S_LOOK) {
+        g_cfg.look = s_look0, g_cfg.theme = s_th0[0], g_cfg.retro_theme = s_th0[1];
+        look_set();
     } else if (a == A_CANCEL && s_edit->kind == S_THEME) {
         theme_apply();                    /* (s_orig: the setting is still it) */
     } else if (a != A_CANCEL) {

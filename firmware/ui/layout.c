@@ -385,11 +385,13 @@ static fs_file_t *lay_open1(const char *name)
     return fs_open_read(path);
 }
 
-/* The Look's layout file: the theme's own, else the Layout setting's (NULL: the built-in). */
+/* The Look's layout file: the theme's own, else the Layout setting's (NULL: the built-in). g_lay_own: 1
+ * when it is the theme's own (a bundle is on: Display > Look shows its name, ui/screens.c). */
 static fs_file_t *lay_open(int look)
 {
     fs_file_t *f = lay_open1(theme_now(look));
 
+    g_lay_own = f != NULL;
     return f ? f : lay_open1(g_cfg.layout[look]);
 }
 

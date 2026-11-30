@@ -22,6 +22,7 @@
 #define LAY_STR 160                      /* bytes for a layout's own words (text="...") */
 #define LAY_FILES 8                      /* layout files listed (GILB/LAYOUTS/<name>.txt) */
 #define LAY_NAME 24
+extern uint8_t g_lay_own;              /* the layout in use is the theme's own (a bundle: ui/layout.c) */
 #define LAY_DIR "/Internal/GILB/LAYOUTS"
 #define LROW_MIN 18                      /* a list row's height: 18..42 px (ui/frame.h NROWS_MAX rows) */
 #define LROW_MAXH 42

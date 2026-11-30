@@ -382,13 +382,19 @@ Still open:
   `test_text.c:512` (the fonts blob count) fails on clean HEAD too, and the tag tests need `lame` in WSL;
   this checkout's `run_tags.sh` has CRLF ends (run host tests in a WSL clone).
 
-- **Planned, agreed 2026-11-30: bundles in Settings › Display › Look** (mockup sent to the user): Look opens a
-  list instead of flipping Modern/Retro: Modern, Retro, then a "Bundles" section (each theme with a
-  same-named layout file, from either theme folder). Picking a bundle sets the Look (its theme's folder),
-  `theme=`/`retro_theme=`, and rule A brings the layout; scrolling previews, BACK undoes; the Display row
-  shows the bundle's name. Theme and Layout stay for mixing. About 150-300 B of resident core A
-  (`ui/screens.c`): needs the core A cleanup batch first (8 GB has 28 B spare). The Modern/Retro tag next
-  to each bundle confused the user at first: drop it or make it a small icon.
+- **Next firmware batch: bundles in Settings › Display › Look (agreed 2026-11-30, mockup sent), done, not
+  committed:** `ui/screens.c` kind `S_LOOK`: Look opens a list: Modern, Retro, then each theme of either
+  Look with a same-named layout file (`look_list`: `lay_list()`'s names against `theme_name_look`, up to
+  LAY_FILES; entry = look << 7 | theme index). Scrolling previews (`look_pick`, from the themes as they
+  were, so a preview changes nothing else), PLAY saves, BACK restores look and both themes. Picking
+  Modern/Retro while that Look's bundle is on goes to its first theme. `g_lay_own` (set in `ui/layout.c`
+  lay_open, rule A) makes the Look and Layout rows show the bundle's name. No section header and no
+  Modern/Retro tags (the list is just names). Cost: resident code 532 B (8 GB 5232 -> 4664 free with the
+  Layout-row fix; 512 MB 4736), RAM 12 B (8 GB 624 free). 8 GB simulator photos in `build/bundle-look/`
+  (Modern bundle Dusk, Retro bundle Glow, theme Plum without a layout, layout Other): list, previews,
+  Dusk picked (Look/Theme/Layout: Dusk; Now Playing in Dusk's layout; GILB.CFG `theme=Dusk`,
+  `layout=Other` kept), previewing Glow then picking Dusk leaves `retro_theme` alone, BACK restores, Dusk
+  then Modern -> Classic + Other.
 
 - **GILB's Land (theme gallery):** the plan is `gilbs-land/docs/PLAN.md` (Echo Library's copy,
   `musicorganizer/docs/THEME_GALLERY_PLAN.md`, committed 5e7df8f, not pushed, goes in phase 2).
