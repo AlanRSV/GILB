@@ -237,7 +237,7 @@ void nav_header(hdr_t *h)
             p->title_fn(h->title, sizeof h->title);
         else
             snprintf(h->title, sizeof h->title, "%s", p->title ? p->title : "");
-        if (st.seq && (ps == PLAYER_PLAYING || ps == PLAYER_PAUSED) && p != &pg_dac) {
+        if (st.seq && (ps == PLAYER_PLAYING || ps == PLAYER_PAUSED) && p != g_dac_page) {
             h->play = ps == PLAYER_PLAYING ? 1 : 2;
             fmt_time(h->elapsed, sizeof h->elapsed, (uint32_t)(player_get_position_ms() / 1000));
         }
@@ -1286,13 +1286,18 @@ const page_t pg_np = {
     .tick = np_poll, .verb = np_verb, .options = &pg_np_opts,
 };
 
-/* ---- the USB DAC session (Now Playing's template; ap_ui.c runs it) ----------------------------- */
+/* ---- the USB DAC session (Now Playing's template; ap_ui.c runs it) -----------------------------
+ * The page lives in the usbdac overlay (core A cleanup item 4, 2026-11-30: ~950 B out of resident code):
+ * only usb_dac_session (that overlay) pushes it, and the window stays held for the whole session
+ * (usb_uac_run), which pops it before it ends. Resident code never names pg_dac (NOCROSSREFS): it
+ * compares with g_dac_page, which the session sets while the page can be on the stack (NULL else). */
 
 usb_uac_status_t g_uac;
 int g_uac_leave;
+const page_t *g_dac_page;
 static usb_uac_status_t s_uac_shown;
 
-static void dac_lines(char *a, char *b, int cap)
+OVL_TEXT(usbdac) static void dac_lines(char *a, char *b, int cap)
 {
     const usb_uac_status_t *u = &g_uac;
 
@@ -1311,7 +1316,7 @@ static void dac_lines(char *a, char *b, int cap)
                  (unsigned)u->underruns, (unsigned)(u->dropped + u->missed));
 }
 
-static void dac_draw(void)
+OVL_TEXT(usbdac) static void dac_draw(void)
 {
     const theme_t *t = T;
     char a[48], b[48], f[12];
@@ -1331,7 +1336,7 @@ static void dac_draw(void)
     vol_band(player_get_volume(), bt_routed());
 }
 
-static void dac_tick(void)
+OVL_TEXT(usbdac) static void dac_tick(void)
 {
     if (memcmp(&g_uac, &s_uac_shown, sizeof g_uac)) {
         usb_uac_status_t now = g_uac;
@@ -1349,7 +1354,7 @@ static void dac_tick(void)
     }
 }
 
-static void dac_act(int a, int i)
+OVL_TEXT(usbdac) static void dac_act(int a, int i)
 {
     const input_event_t *ev = g_ev;
 
@@ -1374,12 +1379,12 @@ static void dac_act(int a, int i)
     }
 }
 
-static void dac_enter(int first)
+OVL_TEXT(usbdac) static void dac_enter(int first)
 {
     memset(&s_uac_shown, 0, sizeof s_uac_shown);
 }
 
-const page_t pg_dac = {
+OVL_RODATA(usbdac) const page_t pg_dac = {
     .name = "usbdac", .kind = PK_CUSTOM, .icon = ICON_DAC, .keys = k_dac, .title = "USB DAC",
     .act = dac_act, .enter = dac_enter, .draw = dac_draw, .tick = dac_tick,
 };
@@ -2361,7 +2366,7 @@ const page_t pg_power = {
 
 void np_power_menu(void)
 {
-    if (nav_top() != &pg_power && nav_top() != &pg_dac)
+    if (nav_top() != &pg_power && nav_top() != g_dac_page)
         nav_push(&pg_power, 0);
 }
 

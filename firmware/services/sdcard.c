@@ -33,7 +33,7 @@
 #include "player/player.h"
 
 static uint8_t s_state = 0xFF;       /* debounced: 1 in, 0 out, 0xFF not sampled yet (boot) */
-static uint8_t s_last, s_same, s_mounted, s_ev, s_retry;
+static uint8_t s_last, s_same, s_mounted, s_ev, s_retry, s_miss;
 static uint32_t s_t, s_serial, s_ev_serial, s_wr0;
 static char s_text[28];
 
@@ -123,10 +123,24 @@ int sdcard_tick(void)
                                           * for its length, the audio waited) */
             /* "In" with nothing mounted: an empty slot reads "in" too (8 GB, ROADMAP 2026-11-23; the
              * 512 MB testers, 2026-11-29), so a card put in later never moves the pin. Tried again
-             * every 2 s, with no internal block queued (sd_init drains the queue). */
-            if (!in || s_mounted || emmc_wq_pending() || ++s_retry < 20u)
+             * every 2 s, with no internal block queued (sd_init drains the queue). And the other way:
+             * a card pulled from such a slot never moves it either (a tester, 2026-11-30: the library
+             * kept the card's songs and Refresh failed with I/O), so a mounted card is asked for its
+             * status every 2 s; two silences in a row and it is gone. */
+            if (!in || emmc_wq_pending() || ++s_retry < 20u)
                 return 0;
             s_retry = 0;
+            if (s_mounted) {
+                if (sd_alive() == 0) {
+                    s_miss = 0;
+                    return 0;
+                }
+                if (++s_miss < 2u)
+                    return 0;
+                s_miss = 0;
+                log_printf("sd: the card stopped answering (pulled)");
+                goto lost;
+            }
             mount(1);
             if (!s_mounted)
                 return 0;

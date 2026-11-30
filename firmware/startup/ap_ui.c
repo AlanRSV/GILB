@@ -978,11 +978,13 @@ OVL_TEXT(usbdac) void usb_dac_session(void)   /* in the USB DAC overlay (startup
                "battery (not charging, nothing drawn from USB)" : "power only (not charging, USB below 3.95 V)");
     (void)power_poll(1, POWER_SESSION_DAC);  /* its clock before the USB core runs on it */
     dac_power_only();
+    g_dac_page = &pg_dac;                /* (resident code compares with it; the page is this overlay's) */
     nav_push(&pg_dac, 0);
     ui_render();
     r = usb_uac_run(uac_tick, uac_status);
     if (nav_find(&pg_dac) > 0)
         nav_pop_to(nav_find(&pg_dac));
+    g_dac_page = NULL;
     bt_app_external(-1);
     log_printf("ui: USB DAC ended (%d)", r);
     bootcrumb(BC_LOOP);

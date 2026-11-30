@@ -156,8 +156,8 @@ void cpuclk_boot(void)
         uint32_t t = g_clk_trace;
 
         /* C1C7nnnn: the gating at step nnnn (FFxx: after its steps); C1C800pp: a program's switch */
-        log_printf("cpuclk: the last boot stopped in flight: trace %08x (step '%s')", (unsigned)t,
-                   clock_periph_step_name(t & 0xFFFFu));
+        log_printf("cpuclk: the last boot stopped in flight: trace %08x (step CRU+%06x)", (unsigned)t,
+                   (unsigned)clock_periph_step_reg(t & 0xFFFFu));   /* (the steps' names: drivers/clock_rknanoc.c) */
     }
     g_clk_trace = 0;
     log_printf("cpuclk: cpu_b=%s, FLAC point (PLL 1344, A 224, B 448 MHz): %u boots tried, %u passed%s%s%s",
@@ -344,11 +344,18 @@ static int freq_ok(uint32_t cyc, uint32_t ticks, uint32_t hz)
     return ticks && d * 200u <= hz;
 }
 
+/* The error in parts per million, signed. Unsigned division and a sign: a signed 64-bit division would pull
+ * in libgcc's __aeabi_ldivmod (160 B of resident code for this log line alone; core A cleanup item 3). */
 static int32_t ppm(uint32_t cyc, uint32_t ticks, uint32_t hz)
 {
-    int64_t meas = ticks ? (int64_t)((uint64_t)cyc * 24000000u / ticks) : 0;
+    uint64_t meas = ticks ? (uint64_t)cyc * 24000000u / ticks : 0u;
+    uint64_t d = meas > hz ? meas - hz : hz - meas;
+    int32_t p;
 
-    return hz ? (int32_t)((meas - (int64_t)hz) * 1000000 / (int64_t)hz) : 0;
+    if (!hz)
+        return 0;
+    p = (int32_t)(d * 1000000u / hz);
+    return meas >= hz ? p : -p;
 }
 
 /* Both halves at once (B started first, then A's half; B's verdicts read after both). */

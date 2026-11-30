@@ -616,36 +616,42 @@ int clock_periph_check(uint32_t pll_hz)
  *  - each write is one step (a field or a gate bit), and after each the DMA and the VOP are probed (a
  *    register written and read back); a step after which either reads wrong is undone at once and
  *    logged (clock_periph_log); dead after the last step anyway: every step rolled back. */
+/* Each step: a CRU register's field (write-masked: mask << 16 | val). The logs give a step's number,
+ * register and mask; the names are here only (core A cleanup item 5, 2026-11-30: ~650 B of names out
+ * of resident code). Steps by number:
+ *   0 CLKSEL4 I2S0 12M      1 CLKSEL8 SPI0 24M      2 CLKSEL8 SPI1 24M     3 CLKSEL9 UART0 24M
+ *   4 CLKSEL9 UART1 24M     5 CLKSEL10 UART2 24M    6 CLKSEL10 SFC 24M     7 CLKSEL11 UART3 24M
+ *   8 CLKSEL12 UART4 24M    9 CLKSEL12 UART5 24M
+ *  10 gate 8 CLK_SFC       11 gate 11 CLK_TIMER0   12 gate 12 CLK_TIMER1  13 gate 20 CLK_I2S0_SRC
+ *  14 gate 23 DCLK_EBC     15 gate 26 CLK_SPI0     16 gate 27 CLK_SPI1    17 gate 30 CLK_UART2
+ *  18 gate 31 CLK_TEST     19 gate 32 CLK_UART3    20 gate 33 CLK_UART4   21 gate 34 CLK_UART5
+ *  22 gate 90 PVTM         23 gate 109 HCLK_EBC    24 gate 110 HCLK_SYNTH 25 gate 111 HCLK_SFC
+ *  26 gate 129 PCLK_I2S0   27 gate 132 PCLK_I2C1   28 gate 133 PCLK_I2C2  29 gate 134 PCLK_SPI0
+ *  30 gate 135 PCLK_SPI1   31 gate 138 PCLK_UART2  32 gate 139 PCLK_UART3 33 gate 140 PCLK_UART4
+ *  34 gate 141 PCLK_UART5  35 gate 142 PCLK_TIMER */
 typedef struct {
     uint8_t off;                   /* CRU register */
     uint16_t mask, val;            /* the field (write-masked: mask << 16 | val) */
-    const char *name;
 } periph_step_t;
 
 static const periph_step_t k_psteps[] = {
-    { 0x24u, 0x0300u, 0x0200u, "CLKSEL4 I2S0 12M" },
-    { 0x34u, 0x0080u, 0x0080u, "CLKSEL8 SPI0 24M" },
-    { 0x34u, 0x8000u, 0x8000u, "CLKSEL8 SPI1 24M" },
-    { 0x38u, 0x8000u, 0x8000u, "CLKSEL9 UART0 24M" },
-    { 0x38u, 0x00C0u, 0x0040u, "CLKSEL9 UART1 24M" },     /* (as the ROM leaves it, 0x740) */
-    { 0x3Cu, 0x0080u, 0x0080u, "CLKSEL10 UART2 24M" },    /* (stock's DebugInit writes it too) */
-    { 0x3Cu, 0x8000u, 0x8000u, "CLKSEL10 SFC 24M" },      /* (the ROM's) */
-    { 0x40u, 0x8000u, 0x8000u, "CLKSEL11 UART3 24M" },
-    { 0x44u, 0x0080u, 0x0080u, "CLKSEL12 UART4 24M" },
-    { 0x44u, 0x8000u, 0x8000u, "CLKSEL12 UART5 24M" },
-#define G(id, nm) { (uint8_t)CLKGATE((id) / 16), (uint16_t)(1u << ((id) % 16)), (uint16_t)(1u << ((id) % 16)), nm }
-    G(8, "gate 8 CLK_SFC"), G(11, "gate 11 CLK_TIMER0"), G(12, "gate 12 CLK_TIMER1"),
-    G(20, "gate 20 CLK_I2S0_SRC"), G(23, "gate 23 DCLK_EBC"), G(26, "gate 26 CLK_SPI0"),
-    G(27, "gate 27 CLK_SPI1"), G(30, "gate 30 CLK_UART2"), G(31, "gate 31 CLK_TEST"),
-    G(32, "gate 32 CLK_UART3"), G(33, "gate 33 CLK_UART4"), G(34, "gate 34 CLK_UART5"),
-    G(90, "gate 90 PVTM"),
-    G(109, "gate 109 HCLK_EBC"), G(110, "gate 110 HCLK_SYNTH"), G(111, "gate 111 HCLK_SFC"),
+    { 0x24u, 0x0300u, 0x0200u },   /* 0 CLKSEL4 I2S0 12M */
+    { 0x34u, 0x0080u, 0x0080u },   /* 1 CLKSEL8 SPI0 24M */
+    { 0x34u, 0x8000u, 0x8000u },   /* 2 CLKSEL8 SPI1 24M */
+    { 0x38u, 0x8000u, 0x8000u },   /* 3 CLKSEL9 UART0 24M */
+    { 0x38u, 0x00C0u, 0x0040u },   /* 4 CLKSEL9 UART1 24M (as the ROM leaves it, 0x740) */
+    { 0x3Cu, 0x0080u, 0x0080u },   /* 5 CLKSEL10 UART2 24M (stock's DebugInit writes it too) */
+    { 0x3Cu, 0x8000u, 0x8000u },   /* 6 CLKSEL10 SFC 24M (the ROM's) */
+    { 0x40u, 0x8000u, 0x8000u },   /* 7 CLKSEL11 UART3 24M */
+    { 0x44u, 0x0080u, 0x0080u },   /* 8 CLKSEL12 UART4 24M */
+    { 0x44u, 0x8000u, 0x8000u },   /* 9 CLKSEL12 UART5 24M */
+#define G(id) { (uint8_t)CLKGATE((id) / 16), (uint16_t)(1u << ((id) % 16)), (uint16_t)(1u << ((id) % 16)) }
+    G(8), G(11), G(12), G(20), G(23), G(26), G(27), G(30), G(31), G(32), G(33), G(34),   /* 10..21 */
+    G(90),                                                                              /* 22 */
+    G(109), G(110), G(111),                                                             /* 23..25 */
     /* (gate 126 HCLK_IMDCT: not gated. The 8 GB unit hung at that step, device 2026-11-27, from a
        program (the fonts window lent); the block has no PLL clock, so it costs nothing at 224 MHz) */
-    G(129, "gate 129 PCLK_I2S0"), G(132, "gate 132 PCLK_I2C1"), G(133, "gate 133 PCLK_I2C2"),
-    G(134, "gate 134 PCLK_SPI0"), G(135, "gate 135 PCLK_SPI1"), G(138, "gate 138 PCLK_UART2"),
-    G(139, "gate 139 PCLK_UART3"), G(140, "gate 140 PCLK_UART4"), G(141, "gate 141 PCLK_UART5"),
-    G(142, "gate 142 PCLK_TIMER"),
+    G(129), G(132), G(133), G(134), G(135), G(138), G(139), G(140), G(141), G(142),     /* 26..35 */
 #undef G
 };
 #define PSTEPS (sizeof k_psteps / sizeof k_psteps[0])
@@ -681,9 +687,10 @@ static unsigned periph_probe(void)
  * (device 2026-11-27: the 8 GB unit reset inside the gating, before its log was written). */
 volatile uint32_t g_clk_trace __attribute__((section(".noinit")));
 
-const char *clock_periph_step_name(unsigned i)
+/* A step's register offset << 16 | its mask, for a log line (0: no such step). */
+uint32_t clock_periph_step_reg(unsigned i)
 {
-    return i < PSTEPS ? k_psteps[i].name : "?";
+    return i < PSTEPS ? (uint32_t)k_psteps[i].off << 16 | k_psteps[i].mask : 0u;
 }
 
 static uint8_t s_pp_base = 0xFFu;          /* the probe before any step (0xFF: never ran) */
@@ -752,8 +759,8 @@ void clock_periph_log(void (*pr)(const char *fmt, ...))
         if (!(s_pp_bad[i] & 4u))
             continue;
         undone++;
-        pr("periph: step %u '%s' stopped %s (a write not read back): undone; after the undo %s dead",
-           i, k_psteps[i].name, pp_what(s_pp_bad[i]), pp_what(s_pp_bad[i] >> 4));
+        pr("periph: step %u (CRU+%02x %04x) stopped %s (a write not read back): undone; after the undo %s dead",
+           i, (unsigned)k_psteps[i].off, (unsigned)k_psteps[i].mask, pp_what(s_pp_bad[i]), pp_what(s_pp_bad[i] >> 4));
     }
     if (s_pp_rolled)
         pr("periph: %s dead after the last step: every step rolled back; then %s dead", pp_what(s_pp_end),

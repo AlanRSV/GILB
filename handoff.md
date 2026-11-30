@@ -44,7 +44,15 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   internal block queued); +68 B (512 MB: 3164 B free). Simulator: `--cd-stuck`, script `sdin FILE` /
   `sdout`; passed (mounted 1.4 s after sdin, the library found it; normal pin path and no-card runs fine).
   Sent to Nya and arcmlr as build/test-512m-sd/MINIV900.IMG (SHA-256 6B1A9125...A30F); confirmed.
-  The 8 GB + Programs build had 4 B to spare: it needs a cleanup item first (e.g. unsigned `ppm()`).
+  The 8 GB + Programs build had 4 B to spare. It is dev only now (below), so that does not block.
+- **Base 8 GB test image with every current fix (2026-11-30, not released):** a fresh clone of 3ddfcaa in
+  WSL (`~/gilb-8g`), `make cfw-img BOARD=8g REVERSE_LISTS=1` with stock 4.0.0's HIFIEC40.IMG:
+  `build/test-8g-fixes/HIFIEC90.IMG`, SHA-256 A2F25B3F...957B3D. Core A **3100 B free, 28 above the
+  3072 floor** (RAM 508 B free): F2 (30-50 B) would not fit without the core A cleanup batch. It has the
+  24/192 FLAC point, POWER hold wake, DAC power and SD card fixes (all shared code). 8 GB simulator
+  (`rechord_sim_8g`, `--cd-stuck`): boot, browse, FLAC plays, POWER screen off/on, POWER held 700 ms
+  with the screen off wakes it (not a power-off), a card put in is found 2 s later. Not covered by the
+  simulator: core B's FLAC decoding, USB DAC, the 8 GB storage chip's start-up. Not yet on a player.
 - Always build with **`REVERSE_LISTS=1`**, because the user wants VOL- to move up in lists. **Except the
   512 MB tester's builds:** `REVERSE_LISTS=1 SWAP_VOLUME=1` (the tester's ask, 2026-11-28: lists as
   before, the volume the other way: VOL- raises it; `SWAP_VOLUME` also flips sliders, EQ bands,
@@ -71,6 +79,9 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   lines (they show the FLAC point's). Test image `build/test-512m-wake/MINIV900.IMG` (SHA-256
   615E9505...1787). Core A: 8 GB+Programs 3128 B free (56 above the floor), 512 MB 3308. Not
   testable in the simulator (no core B). If B wakes but hangs at 448: a 512 MB-only b_div 4 (336 MHz).
+- **8 GB + Programs is a dev-only build** (the user, 2026-11-30): a test of how far the player goes for
+  games, later its own game-playing port. New fixes and features need not fit it; the base 8 GB and the
+  512 MB builds are the targets and should match each other.
 - **Programs are a beta** (the user's ask, 2026-11-26): only images built with **`PROGRAMS=1`** have
   Settings › System › Programs. Build the user's own test images with it; normal and release builds leave it out.
 - Publish nothing (GitHub releases, pre-releases) without the user's yes in the chat.
@@ -352,9 +363,43 @@ Dropped or set aside:
 
 Still open:
 
-- **GILB's Land (theme gallery, planned 2026-11-29, not started; the user: "save that plan for now"):**
-  the full plan is `musicorganizer/docs/THEME_GALLERY_PLAN.md` (committed 5e7df8f on 2026-11-30, not pushed; moves to the new repo
-  AlanRSV/gilbs-land as docs/PLAN.md). **Phase 1 done and live 2026-11-30** (gilbs-land 523a65b, local
+- **Test the base 8 GB image on a player (the user: "hold it for now", 2026-11-30):**
+  `build/test-8g-fixes/HIFIEC90.IMG` (every current fix; details in the 8 GB bullet near the top). On the
+  user's 8 GB player check what the simulator can't: 24/192 FLAC plays without stutter, POWER wakes the
+  screen in USB DAC mode, the player starts normally (the storage chip's start-up). Then it can replace the
+  8 GB beta on GitHub, Discord (#8gb-builds) and the site, with the user's go.
+
+- **Next firmware fix batch, item 1: bundles stay together (the user's rule A, 2026-11-30), not committed:**
+  `ui/layout.c` (lay overlay): a theme with a layout file of its own name (GILB/LAYOUTS/<theme>.txt, as GILB's
+  Land saves a bundle) brings that layout, whatever the Layout setting; the setting is the layout of the
+  themes without one. `lay_open(look)` tries the theme's name, then the setting's; `lay_load`'s key hashes
+  both names; `lay_screen` makes the same choice (no RAM: no stored name). Core A unchanged (8 GB 3100 B
+  free, 512 MB 3164; RAM unchanged); the lay overlay 10852 -> 10936 B. 8 GB simulator (`build/bundle-rule-a/`,
+  photos sent): layout=Other + Classic -> Other; theme Dusk (a bundle) -> Dusk's layout; theme Plum (no
+  layout file) -> Other; the Theme picker previews Dusk and picking it keeps `layout=Other` in GILB.CFG
+  while showing Dusk's; BACK out of the picker -> Classic + Other. Not yet: the Layout picker still marks
+  the setting's layout while a bundle's is shown. Host tests: theme and dirty-rect tests pass;
+  `test_text.c:512` (the fonts blob count) fails on clean HEAD too, and the tag tests need `lame` in WSL;
+  this checkout's `run_tags.sh` has CRLF ends (run host tests in a WSL clone).
+
+- **Planned, agreed 2026-11-30: bundles in Settings › Display › Look** (mockup sent to the user): Look opens a
+  list instead of flipping Modern/Retro: Modern, Retro, then a "Bundles" section (each theme with a
+  same-named layout file, from either theme folder). Picking a bundle sets the Look (its theme's folder),
+  `theme=`/`retro_theme=`, and rule A brings the layout; scrolling previews, BACK undoes; the Display row
+  shows the bundle's name. Theme and Layout stay for mixing. About 150-300 B of resident core A
+  (`ui/screens.c`): needs the core A cleanup batch first (8 GB has 28 B spare). The Modern/Retro tag next
+  to each bundle confused the user at first: drop it or make it a small icon.
+
+- **GILB's Land (theme gallery):** the plan is `gilbs-land/docs/PLAN.md` (Echo Library's copy,
+  `musicorganizer/docs/THEME_GALLERY_PLAN.md`, committed 5e7df8f, not pushed, goes in phase 2).
+  Next steps, in order: (1) the two phase 3 gaps: a bundle with a built-in theme (layout makers), Delete
+  buttons in the "folder is full" message; (2) phase 4, the gallery: the 9 starters as cards in their own
+  colours and layout, filters, search, a detail view, Remix, Download, Add to player; (3) phase 0, firmware
+  F1 (the 23-byte theme name), in the next firmware batch; (4) phase 5, uploads: Discord sign-in, the cap,
+  the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the "Theme maker"
+  role, and pastes the webhook URLs and ids into Railway); (5) phase 7, the "How to share" page; (6) phase
+  5b (optional), Approve/Reject buttons in Discord. Waiting: phase 2 (a player test of a saved bundle),
+  phase 6 (F2, needs the core A cleanup batch for 8 GB). **Phase 1 done and live 2026-11-30** (gilbs-land 523a65b, local
   folder `C:\Users\loy\Documents\GitHub\gilbs-land`, 38 tests, `npm test` in WSL with ~/.local/node/bin):
   https://gilbs-land-production.up.railway.app (Railway project `gilbs-land`, service id
   812bf596-7b39-4e8c-8338-a4aa82d69428). The service follows the repo's main branch (connected
@@ -368,11 +413,27 @@ Still open:
   are the built-in themes. Firmware items: F1 the 23-byte theme name bug (viz overlay), F2 rescan
   themes after USB so install can select the theme (30-50 B of core A).
 
-- **Core A cleanup batch (waiting for the user's go, 2026-11-29):** see `build/reports/CORE_MEMORY_STUDY.md`.
-  8 GB + Programs is only 4 B above the 3072 B floor. Low-risk first batch, about 2.1 KB: the USB DAC
-  screen's code into the usbdac overlay (about 950 B, test on the player), step numbers instead of names
-  in `k_psteps` (about 650 B), and the quick link tweaks (`--sort-section=alignment`, FW_CODE to
-  0x03077900, unsigned `ppm()`; about 520 B). Bigger options, with more risk, are in the report.
+- **Next firmware fix batch, item 2: core A cleanup items 1-5 (the user's pick, 2026-11-30), done, not
+  committed** (study: `build/reports/CORE_MEMORY_STUDY.md` 4.1): (1) `-Wl,--sort-section=alignment` in
+  `firmware/ap.mk`; (2) FW_CODE LENGTH 0x27900 (ends at the fonts window, 0x03077900, unchanged);
+  (3) `ppm()` in `services/cpuclk.c` with unsigned math (`__aeabi_ldivmod` gone); (4) the USB DAC page
+  (`dac_*`, `pg_dac`) in the usbdac overlay: resident code compares with `g_dac_page` (nav.h), set by
+  `usb_dac_session` around the page (RAM +4 B); (5) `k_psteps` without names (they are a comment table in
+  `drivers/clock_rknanoc.c`); the logs give the step's number, CRU offset and mask
+  (`clock_periph_step_reg`). Core A free, before -> after: base 8 GB 3100 -> **5368** (RAM 508 -> 640),
+  512 MB 3164 -> **5436** (RAM 540 -> 672), 8 GB + Programs -> 5296; usbdac 7644 -> 8656 of 14336.
+  8 GB simulator: Now Playing and the Theme picker draw byte for byte as before (only the clock differs),
+  playback, POWER screen off/on, the SD card fix; service host tests pass (applied in ~/gilb-8g).
+  **On the player:** a USB DAC session (its screen, keys, volume, leaving it), a normal start (items 1, 2),
+  the FLAC point's first play (item 5's log line). Items 6-9 and the medium ones stay in the report.
+- **Next firmware fix batch, item 3: a card pulled from a slot whose pin still reads "in" (Nya, #bug-reports
+  2026-11-30, ECHOLOG_7.TXT), done, not committed:** the card stayed mounted, the library kept its songs,
+  Refresh failed (`lib: SD indexing stopped: the walk failed (I/O)` x7). Now `sdcard_tick` asks a mounted
+  card for its status every 2 s (`sd_alive()`, CMD13, `drivers/emmc_rknanoc.c`; the simulator's answers
+  while its image is open); two silences in a row: "sd: the card stopped answering (pulled)", then the
+  usual removal. Simulator (`--cd-stuck`, sdin / sdout / sdin): removed 1.4 s after the pull, the library
+  back on Internal, the card found again when put back. +136 B resident (8 GB 5232 free, 512 MB 5304), +4 B
+  RAM. Her second "bug" (the card found without a refresh) is the SD fix working as meant.
 - **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
   (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
   the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once

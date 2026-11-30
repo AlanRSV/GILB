@@ -120,6 +120,7 @@ void sim_sd_eject(void)
 }
 
 int sd_present(void) { return sim_cd_stuck || s_sd.fd >= 0; }
+int sd_alive(void) { return s_sd.fd >= 0 && sd_sectors() ? 0 : -1; }   /* (the image: in while open) */
 int sd_init(void) { s_sd_init = s_sd.fd >= 0; return s_sd_init ? 0 : SD_ERR_NOCARD; }
 uint32_t sd_sectors(void) { return s_sd_init ? s_sd.sectors : 0; }
 int sd_is_hc(void) { return 1; }

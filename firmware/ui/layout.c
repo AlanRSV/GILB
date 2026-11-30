@@ -363,27 +363,52 @@ static uint32_t hash(const char *s)
     return h & 0xFFFFu;
 }
 
+/* Bundles (the user's rule A, 2026-11-30): a theme with a layout file of its own name (GILB's Land saves a
+ * bundle so: GILB/THEMES/<name>.txt and GILB/LAYOUTS/<name>.txt) brings that layout, whatever the Layout
+ * setting; the setting is the layout of the themes without one. Scrolling the Theme picker previews each
+ * bundle whole (theme_apply parses the layout again), and BACK restores both. */
+
+static const char *theme_now(int look)
+{
+    const char *t = theme_name_look(look, look ? g_cfg.retro_theme : g_cfg.theme);
+
+    return t ? t : "";
+}
+
+static fs_file_t *lay_open1(const char *name)
+{
+    char path[64];
+
+    if (!name[0])
+        return NULL;
+    snprintf(path, sizeof path, LAY_DIR "/%s.txt", name);
+    return fs_open_read(path);
+}
+
+/* The Look's layout file: the theme's own, else the Layout setting's (NULL: the built-in). */
+static fs_file_t *lay_open(int look)
+{
+    fs_file_t *f = lay_open1(theme_now(look));
+
+    return f ? f : lay_open1(g_cfg.layout[look]);
+}
+
 /* The Look's layout parsed into g_lay and g_lrow if it is not already: the file's sections, the
  * built-in's for those it does not have. */
 int lay_load(void)
 {
     int look = g_cfg.look ? 1 : 0, had = 0;
-    const char *name = g_cfg.layout[look];
-    int32_t key = (int32_t)((uint32_t)look << 16 | hash(name));
+    const char *name = g_cfg.layout[look], *th = theme_now(look);
+    int32_t key = (int32_t)((uint32_t)look << 16 | ((hash(name) ^ hash(th) * 31u) & 0xFFFFu));
     src_t s;
 
     if (g_lay_key == key && g_lay_n)
         return 1;
     g_lay_key = key;
     memset(&s, 0, sizeof s);
-    if (name[0]) {
-        char path[64];
-
-        snprintf(path, sizeof path, LAY_DIR "/%s.txt", name);
-        if ((s.f = fs_open_read(path)) != NULL) {
-            had = parse(&s, 0);
-            fs_close(s.f);
-        }
+    if ((s.f = lay_open(look)) != NULL) {
+        had = parse(&s, 0);
+        fs_close(s.f);
     }
     memset(&s, 0, sizeof s);
     if (!(s.mem = ap_lay_builtin(look))) {   /* (the built-ins cannot be had: tried again at the next list) */
@@ -398,7 +423,6 @@ int lay_load(void)
 int lay_screen(int id)
 {
     int look = g_cfg.look ? 1 : 0, had = 0;
-    const char *name = g_cfg.layout[look];
     src_t s;
 
     lay_load();
@@ -409,14 +433,9 @@ int lay_screen(int id)
     g_lscr_row = 18;
     s_sstrn = 0;
     memset(&s, 0, sizeof s);
-    if (name[0]) {
-        char path[64];
-
-        snprintf(path, sizeof path, LAY_DIR "/%s.txt", name);
-        if ((s.f = fs_open_read(path)) != NULL) {
-            had = parse(&s, 7) & 8;
-            fs_close(s.f);
-        }
+    if ((s.f = lay_open(look)) != NULL) {        /* (as lay_load: the theme's own, else the setting's) */
+        had = parse(&s, 7) & 8;
+        fs_close(s.f);
     }
     if (!had) {
         memset(&s, 0, sizeof s);

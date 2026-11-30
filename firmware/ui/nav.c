@@ -955,7 +955,7 @@ void nav_key(const input_event_t *ev)
     }
     if (!on) {                            /* screen off: the music keys work blind, MENU / BACK wake */
         if (ev->key == KEY_UP || ev->key == KEY_DOWN || ev->key == KEY_SELECT) {
-            const page_t *mp = nav_top() == &pg_dac ? &pg_dac : &pg_np;
+            const page_t *mp = g_dac_page && nav_top() == g_dac_page ? g_dac_page : &pg_np;
 
             d = lookup(mp, ev);
             if (d && !g_locked)

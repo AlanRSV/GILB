@@ -232,7 +232,9 @@ AP_MIN_FREE ?= 3072
 # Link: no toolchain libc/startup -- the firmware provides its own libc
 # sources (AP_LIBC_SRCS); -lgcc supplies the compiler runtime
 # (__aeabi_* soft-float helpers), same as link-bb in the Makefile.
+# --sort-section=alignment: the input sections in each output section by their alignment, so little padding
+# goes between them (core A cleanup item 1, 2026-11-30: +140 B code, +136 B RAM; a link-order change only).
 AP_LDFLAGS := $(AP_ARCH_FLAGS) -T $(AP_LDSCRIPT) -Wl,-z,max-page-size=0x1000 \
-  -nostartfiles -nostdlib -ffreestanding -Wl,--gc-sections $(AP_OVL_WRAP)
+  -nostartfiles -nostdlib -ffreestanding -Wl,--gc-sections -Wl,--sort-section=alignment $(AP_OVL_WRAP)
 
 AP_LDLIBS := -lgcc

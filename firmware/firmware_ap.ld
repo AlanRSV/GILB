@@ -54,10 +54,12 @@ MEMORY
 {
     /* FW_CODE: code + rodata + vector table + the .data load image.
        Executes in place from the loaded image at 0x03050000-based addresses.
-       Length mirrors the reference's resident span (its row 0 ends at
-       0x030771D4); the hard payload limit is 0x56AB8 (0x57068 minus the
-       0x5B0 prefix) which is far above. */
-    FW_CODE (rx)  : ORIGIN = 0x03050000, LENGTH = 0x00027820
+       It ends where the fonts window starts (0x03077900: Doom's AHI block is
+       linked there); until 2026-11-30 it stopped at 0x03077820, the
+       reference's resident span, and the 224 B between were unused (core A
+       cleanup item 2, build/reports/CORE_MEMORY_STUDY.md). The hard payload
+       limit is 0x56AB8 (0x57068 minus the 0x5B0 prefix), far above. */
+    FW_CODE (rx)  : ORIGIN = 0x03050000, LENGTH = 0x00027900
 
     /* FW_RAM: initialized data + bss.  Starts at the top of the main stack
        (SP = 0x03004000); the 16 KiB BELOW 0x03004000 is the stack zone

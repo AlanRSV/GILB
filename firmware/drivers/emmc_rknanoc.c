@@ -991,6 +991,16 @@ int emmc_fw_write(uint32_t rel, uint32_t count, const void *buf)
  */
 
 
+/* Does the mounted card still answer (CMD13, its status)? 0 yes, -1 no: pulled from a slot whose detect pin
+ * reads "in" anyway (8 GB, two 512 MB boards: services/sdcard.c asks every 2 s while one is mounted). */
+int sd_alive(void)
+{
+    if (!s_sd_sectors)
+        return -1;
+    select_mmc(1);
+    return send_cmd(13, s_sd_rca << 16, F_RESP | F_CRC, 0) ? -1 : 0;
+}
+
 /* Card detect GPIO0.11, pulled up, 0 = card in (reference 0x03062c34). */
 int sd_present(void)
 {

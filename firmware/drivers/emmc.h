@@ -66,6 +66,7 @@ int emmc_fw_write(uint32_t rel, uint32_t count, const void *buf);
  * the queue's are not counted). */
 #define SD_ERR_NOCARD (-40)
 int sd_present(void);
+int sd_alive(void);                  /* the mounted card answers (CMD13): 0, else -1 (pulled; the pin may not say) */
 int sd_init(void);
 uint32_t sd_sectors(void);           /* 0 = not initialized */
 int sd_is_hc(void);

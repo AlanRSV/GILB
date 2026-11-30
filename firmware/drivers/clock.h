@@ -90,7 +90,7 @@ void clock_periph_log(void (*pr)(const char *fmt, ...));
 #define CLOCK_TRACE_PERIPH 0xC1C70000u
 #define CLOCK_TRACE_SWITCH 0xC1C80000u
 extern volatile uint32_t g_clk_trace;
-const char *clock_periph_step_name(unsigned i);
+uint32_t clock_periph_step_reg(unsigned i);       /* a step's CRU offset << 16 | mask (0: none) */
 /* The 24 MHz timer (TIMER0, SDK hw_timer.h, 0x400E0000): opened and started, read, closed. The tick
  * count between two readings does not depend on which way it counts. */
 void clock_timer_open(void);
