@@ -369,7 +369,7 @@ Still open:
   screen in USB DAC mode, the player starts normally (the storage chip's start-up). Then it can replace the
   8 GB beta on GitHub, Discord (#8gb-builds) and the site, with the user's go.
 
-- **Next firmware fix batch, item 1: bundles stay together (the user's rule A, 2026-11-30), not committed:**
+- **Next firmware batch, item 1: bundles stay together (the user's rule A, 2026-11-30), committed 40d202e, not in an image yet:**
   `ui/layout.c` (lay overlay): a theme with a layout file of its own name (GILB/LAYOUTS/<theme>.txt, as GILB's
   Land saves a bundle) brings that layout, whatever the Layout setting; the setting is the layout of the
   themes without one. `lay_open(look)` tries the theme's name, then the setting's; `lay_load`'s key hashes
@@ -382,8 +382,8 @@ Still open:
   `test_text.c:512` (the fonts blob count) fails on clean HEAD too, and the tag tests need `lame` in WSL;
   this checkout's `run_tags.sh` has CRLF ends (run host tests in a WSL clone).
 
-- **Next firmware batch: bundles in Settings › Display › Look (agreed 2026-11-30, mockup sent), done, not
-  committed:** `ui/screens.c` kind `S_LOOK`: Look opens a list: Modern, Retro, then each theme of either
+- **Next firmware batch: bundles in Settings › Display › Look (agreed 2026-11-30, mockup sent), committed 0477e00,
+  not in an image yet:** `ui/screens.c` kind `S_LOOK`: Look opens a list: Modern, Retro, then each theme of either
   Look with a same-named layout file (`look_list`: `lay_list()`'s names against `theme_name_look`, up to
   LAY_FILES; entry = look << 7 | theme index). Scrolling previews (`look_pick`, from the themes as they
   were, so a preview changes nothing else), PLAY saves, BACK restores look and both themes. Picking
@@ -401,7 +401,7 @@ Still open:
   Next steps, in order: (1) the two phase 3 gaps: a bundle with a built-in theme (layout makers), Delete
   buttons in the "folder is full" message; (2) phase 4, the gallery: the 9 starters as cards in their own
   colours and layout, filters, search, a detail view, Remix, Download, Add to player; (3) phase 0, firmware
-  F1 (the 23-byte theme name), in the next firmware batch; (4) phase 5, uploads: Discord sign-in, the cap,
+  F1 (the 23-byte theme name): done in the next firmware batch (item 4); (4) phase 5, uploads: Discord sign-in, the cap,
   the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the "Theme maker"
   role, and pastes the webhook URLs and ids into Railway); (5) phase 7, the "How to share" page; (6) phase
   5b (optional), Approve/Reject buttons in Discord. Waiting: phase 2 (a player test of a saved bundle),
@@ -419,8 +419,8 @@ Still open:
   are the built-in themes. Firmware items: F1 the 23-byte theme name bug (viz overlay), F2 rescan
   themes after USB so install can select the theme (30-50 B of core A).
 
-- **Next firmware fix batch, item 2: core A cleanup items 1-5 (the user's pick, 2026-11-30), done, not
-  committed** (study: `build/reports/CORE_MEMORY_STUDY.md` 4.1): (1) `-Wl,--sort-section=alignment` in
+- **Next firmware batch, item 2: core A cleanup items 1-5 (the user's pick, 2026-11-30), committed 40d202e,
+  not in an image yet** (study: `build/reports/CORE_MEMORY_STUDY.md` 4.1): (1) `-Wl,--sort-section=alignment` in
   `firmware/ap.mk`; (2) FW_CODE LENGTH 0x27900 (ends at the fonts window, 0x03077900, unchanged);
   (3) `ppm()` in `services/cpuclk.c` with unsigned math (`__aeabi_ldivmod` gone); (4) the USB DAC page
   (`dac_*`, `pg_dac`) in the usbdac overlay: resident code compares with `g_dac_page` (nav.h), set by
@@ -433,13 +433,21 @@ Still open:
   **On the player:** a USB DAC session (its screen, keys, volume, leaving it), a normal start (items 1, 2),
   the FLAC point's first play (item 5's log line). Items 6-9 and the medium ones stay in the report.
 - **Next firmware fix batch, item 3: a card pulled from a slot whose pin still reads "in" (Nya, #bug-reports
-  2026-11-30, ECHOLOG_7.TXT), done, not committed:** the card stayed mounted, the library kept its songs,
+  2026-11-30, ECHOLOG_7.TXT), committed 40d202e, not in an image yet:** the card stayed mounted, the library kept its songs,
   Refresh failed (`lib: SD indexing stopped: the walk failed (I/O)` x7). Now `sdcard_tick` asks a mounted
   card for its status every 2 s (`sd_alive()`, CMD13, `drivers/emmc_rknanoc.c`; the simulator's answers
   while its image is open); two silences in a row: "sd: the card stopped answering (pulled)", then the
   usual removal. Simulator (`--cd-stuck`, sdin / sdout / sdin): removed 1.4 s after the pull, the library
   back on Internal, the card found again when put back. +136 B resident (8 GB 5232 free, 512 MB 5304), +4 B
   RAM. Her second "bug" (the card found without a refresh) is the SD fix working as meant.
+- **Next firmware batch, item 4: F1, the 24-byte theme name (GILB's Land phase 0, 2026-11-30), not
+  committed:** `theme/theme_store.c` `found()` skips a theme file whose name (without .txt) is 24 bytes or
+  more, as `ui/layout.c` does for layouts; before, it was listed cut to 23 and failed to load (the picker
+  kept the previous theme's colours). Also `theme/theme_file.c`'s header example: comments on their own
+  line (a comment after a value was always refused). The viz overlay only: core A unchanged (8 GB 4664,
+  512 MB 4736 free). 8 GB simulator (`build/f1-theme-names/`, before and after on the same image): a 23- and
+  a 24-character file; before, both listed and the 24 one did not load; now only the 23 one, and it loads.
+  Host theme test passes.
 - **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
   (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
   the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once

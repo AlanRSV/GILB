@@ -6,11 +6,17 @@
  * typo must degrade gracefully (skip the line) instead of bricking the UI —
  * hence the tolerant parser below.
  *
- * Format (one pair per line):
- *     # comment          ; comment
- *     background=0x1083  ; colors: 0x-prefixed hex or decimal RGB565
- *     spacing=8          ; metrics: decimal (or hex)
- *     name=My Theme      ; name: free text up to THEME_NAME_MAX-1 chars
+ * Format (one pair per line; a line starting with # or ; is a comment):
+ *     # colors: #RRGGBB, 0x-prefixed hex or decimal RGB565
+ *     background=#121218
+ *     accent=0x44FF
+ *     # metrics: decimal (or hex); name: free text up to THEME_NAME_MAX-1 chars
+ *     spacing=8
+ *
+ * A comment AFTER a value makes that line malformed (parse_u32 / parse_color refuse trailing junk), so
+ * "background=0x1083 ; dark" is skipped: comments go on their own line. (Until 2026-11-30 this example put
+ * comments after the values, which the parser never accepted. Theme files' names come from their file
+ * names: theme_store.c.)
  *
  * Semantics are OVERRIDE (inout): only keys present in the text are written,
  * every other field of the target theme is preserved. A user file can

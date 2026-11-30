@@ -8,9 +8,9 @@
  * ap_theme_load), so main memory keeps only the current theme and the names (theme.c).
  *
  * A file theme starts from Classic and overrides what the file names: a file of one line is a
- * whole theme, and a typo costs that line only. Its name is the file's (without .txt), cut to
- * THEME_NAME_MAX - 1; a file named as a built-in, a second file of the same name, or more than
- * THEME_MAX themes in all are left out. Files are listed by name.
+ * whole theme, and a typo costs that line only. Its name is the file's (without .txt); a name longer
+ * than THEME_NAME_MAX - 1 (23 bytes), a file named as a built-in, a second file of the same name, or more
+ * than THEME_MAX themes in all are left out. Files are listed by name.
  */
 #include <stdio.h>
 #include <string.h>
@@ -42,7 +42,11 @@ static int found(const char *name, int is_dir)
     if (is_dir || len < 5 || name[len - 4] != '.' || lower(name[len - 3]) != 't' || lower(name[len - 2]) != 'x' ||
         lower(name[len - 1]) != 't' || name[0] == '.')
         return 0;                        /* (not a .txt; "._x.txt": a Mac's resource file) */
-    k = len - 4 < sizeof stem - 1 ? len - 4 : sizeof stem - 1;
+    /* A name of THEME_NAME_MAX bytes or more (without .txt) is skipped, as layout.c skips one: cut to fit,
+     * it was listed and then failed to load (the path is built from the cut name). F1, 2026-11-30. */
+    if (len - 4 > sizeof stem - 1)
+        return 0;
+    k = len - 4;
     memcpy(stem, name, k);
     stem[k] = 0;
     for (at = 0; at < S.n; at++)
