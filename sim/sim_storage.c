@@ -103,8 +103,23 @@ int emmc_sync(void) { s_stats.syncs++; return 0; }
 /* ---- the card ---------------------------------------------------------------------------------- */
 
 static int s_sd_init;
+int sim_cd_stuck;                      /* --cd-stuck: the empty slot reads "card in" (the 8 GB board) */
 
-int sd_present(void) { return s_sd.fd >= 0; }
+/* The script's sdin / sdout: a card put in or pulled while the firmware runs. */
+int sim_sd_insert(const char *sd_img)
+{
+    return s_sd.fd >= 0 ? 0 : disk_open(&s_sd, sd_img);
+}
+
+void sim_sd_eject(void)
+{
+    if (s_sd.fd >= 0)
+        close(s_sd.fd);
+    s_sd.fd = -1;
+    s_sd_init = 0;
+}
+
+int sd_present(void) { return sim_cd_stuck || s_sd.fd >= 0; }
 int sd_init(void) { s_sd_init = s_sd.fd >= 0; return s_sd_init ? 0 : SD_ERR_NOCARD; }
 uint32_t sd_sectors(void) { return s_sd_init ? s_sd.sectors : 0; }
 int sd_is_hc(void) { return 1; }

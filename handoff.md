@@ -33,6 +33,14 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
 - **512 MB tester builds, from 2026-11-29: `REVERSE_LISTS=0 SWAP_VOLUME=0`** (Nya in #feature-ideas: both
   follow the on-screen bar; VOL+ up in lists and VOL+ louder). Sent as build/test-512m-keys/MINIV900.IMG
   (SHA-256 37255247...fccb) in #bug-reports, replacing build/test-512m-batch; the note below is older.
+  That image (from 7361cc9) **is now the public 512 MB beta 2** (2026-11-29: the GitHub asset and notes
+  replaced, a new post in #512mb-builds, the old one marked replaced; the site reads it from GitHub).
+- **SD card put in while on (2026-11-29; arcmlr confirmed it on a 512 MB player 2026-11-30):** an empty slot reads "card in", so a card put in
+  later was never seen. `services/sdcard.c` now retries the card every 2 s while "in" and unmounted (no
+  internal block queued); +68 B (512 MB: 3164 B free). Simulator: `--cd-stuck`, script `sdin FILE` /
+  `sdout`; passed (mounted 1.4 s after sdin, the library found it; normal pin path and no-card runs fine).
+  Sent to Nya and arcmlr as build/test-512m-sd/MINIV900.IMG (SHA-256 6B1A9125...A30F); confirmed.
+  The 8 GB + Programs build had 4 B to spare: it needs a cleanup item first (e.g. unsigned `ppm()`).
 - Always build with **`REVERSE_LISTS=1`**, because the user wants VOL- to move up in lists. **Except the
   512 MB tester's builds:** `REVERSE_LISTS=1 SWAP_VOLUME=1` (the tester's ask, 2026-11-28: lists as
   before, the volume the other way: VOL- raises it; `SWAP_VOLUME` also flips sliders, EQ bands,
@@ -339,6 +347,15 @@ Dropped or set aside:
 - **Hardware decoding:** closed. The FFT output can't be read back. The FLAC block stays on.
 
 Still open:
+
+- **GILB's Land (theme gallery, planned 2026-11-29, not started; the user: "save that plan for now"):**
+  the full plan is `musicorganizer/docs/THEME_GALLERY_PLAN.md` (uncommitted; moves to the new repo
+  AlanRSV/gilbs-land as docs/PLAN.md). Settled: its own site and repo; the theme and layout editors move
+  out of Echo Library; CC0; Discord sign-in, GILB Testers members only, 2 uploads each unless the
+  "Theme maker" role; each upload is a bundle (theme + layout, edited together, saved as separate
+  files); the user approves every upload; a webhook posts approved ones to #theme-gallery; starters
+  are the built-in themes. Firmware items: F1 the 23-byte theme name bug (viz overlay), F2 rescan
+  themes after USB so install can select the theme (30-50 B of core A).
 
 - **Core A cleanup batch (waiting for the user's go, 2026-11-29):** see `build/reports/CORE_MEMORY_STUDY.md`.
   8 GB + Programs is only 4 B above the 3072 B floor. Low-risk first batch, about 2.1 KB: the USB DAC

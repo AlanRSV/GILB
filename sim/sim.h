@@ -34,6 +34,9 @@ void sim_log(const char *fmt, ...);   /* to stderr, prefixed */
 /* sim_storage.c */
 int sim_storage_open(const char *internal_img, const char *sd_img);
 void sim_storage_flush(void);
+int sim_sd_insert(const char *sd_img);   /* the script's sdin FILE */
+void sim_sd_eject(void);                 /* the script's sdout */
+extern int sim_cd_stuck;                 /* --cd-stuck: the empty slot reads "card in" (8 GB board) */
 
 /* sim_audio.c */
 void sim_audio_tick(void);            /* from the 10 ms tick (as audio_tick) */

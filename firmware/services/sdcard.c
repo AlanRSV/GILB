@@ -33,7 +33,7 @@
 #include "player/player.h"
 
 static uint8_t s_state = 0xFF;       /* debounced: 1 in, 0 out, 0xFF not sampled yet (boot) */
-static uint8_t s_last, s_same, s_mounted, s_ev;
+static uint8_t s_last, s_same, s_mounted, s_ev, s_retry;
 static uint32_t s_t, s_serial, s_ev_serial, s_wr0;
 static char s_text[28];
 
@@ -119,8 +119,19 @@ int sdcard_tick(void)
             s_same = 0;
             return 0;
         }
-        if (in == s_state)               /* steady (a glitch between two samples: commands refused */
-            return 0;                    /* for its length, the audio waited) */
+        if (in == s_state) {             /* steady (a glitch between two samples: commands refused
+                                          * for its length, the audio waited) */
+            /* "In" with nothing mounted: an empty slot reads "in" too (8 GB, ROADMAP 2026-11-23; the
+             * 512 MB testers, 2026-11-29), so a card put in later never moves the pin. Tried again
+             * every 2 s, with no internal block queued (sd_init drains the queue). */
+            if (!in || s_mounted || emmc_wq_pending() || ++s_retry < 20u)
+                return 0;
+            s_retry = 0;
+            mount(1);
+            if (!s_mounted)
+                return 0;
+            goto card_in;
+        }
         if (++s_same < 2u)
             return 0;
     }
@@ -132,6 +143,7 @@ lost:
         return 1;
     }
     mount(1);
+card_in:
     log_printf("sd: card in: %s, serial %08x", s_text, (unsigned)s_serial);
     if (s_mounted)
         post(SD_EV_INSERTED);

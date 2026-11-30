@@ -151,6 +151,7 @@ static int save_shot(const char *path)
  *   hold KEY MS        the same, for a long press
  *   down KEY / up KEY
  *   shot FILE.bmp      the screen now
+ *   sdin FILE / sdout  a microSD card image put in / pulled while running
  *   quit
  * KEY: UP DOWN PLAY BACK MENU POWER (also VOL+ VOL- SELECT). # starts a comment. */
 
@@ -193,6 +194,11 @@ static void script_step(void)
                 press(k, cmd[0] == 'd');
         } else if (!strcmp(cmd, "shot") && n >= 2) {
             save_shot(arg);
+        } else if (!strcmp(cmd, "sdin") && n >= 2) {
+            if (sim_sd_insert(arg))
+                sim_log("script: sdin %s failed", arg);
+        } else if (!strcmp(cmd, "sdout")) {
+            sim_sd_eject();
         } else if (!strcmp(cmd, "quit")) {
             s_quit = 1;
             return;
@@ -225,6 +231,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) scale = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--script") && i + 1 < argc) script = argv[++i];
         else if (!strcmp(argv[i], "--headless")) headless = 1;
+        else if (!strcmp(argv[i], "--cd-stuck")) sim_cd_stuck = 1;
         else if (!strcmp(argv[i], "--gain") && i + 1 < argc) sim_audio_gain_db(atoi(argv[++i]));
         else if (argv[i][0] == '-') usage();
         else img = argv[i];

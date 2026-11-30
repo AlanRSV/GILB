@@ -86,6 +86,8 @@ rechord_sim [--sd sd.img] [--scale N] [--gain DB] [--script FILE] [--headless] i
 ```
 
 - `--sd sd.img`: a microSD card (any image `mkimage.sh` made). Without it the slot is empty.
+- `--cd-stuck`: the empty slot reads "card in", as on the player. The script's `sdin FILE` and `sdout`
+  put a card in and pull it out while the firmware runs.
 - `--scale N`: window size, 1 to 8 times 320x170 (default 3). The window can also be resized.
 - `--gain DB`: extra loudness over the firmware's volume (default 20). The player's -40 dB
   default is a headphone level and nearly silent through PC speakers; `--gain 0` is the device's
