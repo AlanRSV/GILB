@@ -51,6 +51,21 @@ void theme_list_both(void)
     listed_look(1);
 }
 
+/* Both lists read again (F2, 2026-11-30): after a USB disk session that wrote, so a theme copied in it is
+ * listed before GILB.CFG is read again (its theme= then finds it). -1 when the store could not be had: that
+ * list stays as it was (the scan writes nothing then). */
+int theme_relist(void)
+{
+    for (int r = 0; r < 2; r++) {
+        int n = ap_theme_scan(r, names_of(r), r ? THEME_RETRO_MAX : THEME_MAX);
+
+        if (n < 0)
+            return -1;
+        s_cnt[r] = n;
+    }
+    return 0;
+}
+
 void theme_set_look(int retro) { s_look = retro ? 1 : 0; }
 int theme_look(void) { return s_look; }
 

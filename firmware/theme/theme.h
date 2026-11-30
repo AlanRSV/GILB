@@ -114,6 +114,8 @@ int           theme_rescan(void);
 /* Both lists read, if not yet (services/config.c names both themes, from the lay overlay, which
  * shares the store's window: the store cannot load while it runs). Before GILB.CFG is read. */
 void          theme_list_both(void);
+/* Both lists read again, after a USB disk session that wrote (F2): 0, or -1 (the store not had: unchanged). */
+int           theme_relist(void);
 
 /* Sanity-check a theme: 0 = usable, <0 = which field failed (see .c). */
 int           theme_validate(const theme_t *t);

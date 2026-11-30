@@ -346,8 +346,12 @@ uint32_t usb_msc_diag;
 uint32_t usb_probe_phy[15];
 const char *const usb_detect_names[USB_DETECT_STATES] = { 0 };
 
-int usb_cable(void) { return 0; }
-int usb_cable_gone(void) { return 1; }
+/* The script's "usbdisk CMD" (sim_main.c): a cable is in until a USB disk session has run CMD on the images
+ * (as a computer would: mtools on the image files, the firmware's volumes unmounted meanwhile), then ejected. */
+const char *volatile g_sim_usb_cmd;
+
+int usb_cable(void) { return g_sim_usb_cmd != NULL; }
+int usb_cable_gone(void) { return g_sim_usb_cmd == NULL; }
 void usb_cable_state(uint32_t w[3]) { w[0] = w[1] = w[2] = 0; }
 void usb_detect_state(int n) { }
 void usb_dwc2_idle_tick(void) { }
@@ -355,7 +359,21 @@ void usb_dwc2_park(void) { }
 void usb_dwc2_stop(void) { }
 void usb_regs_read(uint32_t r[10]) { memset(r, 0, 10 * sizeof r[0]); }
 int usb_msc_run(const usb_lun_t *luns, unsigned nluns, int (*user_exit)(void),
-                uint32_t *rd_sectors, uint32_t *wr_sectors) { return -1; }
+                uint32_t *rd_sectors, uint32_t *wr_sectors)
+{
+    const char *cmd = g_sim_usb_cmd;
+    int r;
+
+    if (!cmd)
+        return -1;
+    sim_storage_flush();                 /* (the image whole on disk before the "computer" edits it) */
+    r = system(cmd);
+    sim_log("usb: disk session ran \"%s\": %d", cmd, r);
+    *rd_sectors = 0;
+    *wr_sectors = 8;                     /* (it wrote: the firmware reads its folders again) */
+    g_sim_usb_cmd = NULL;                /* (ejected; the cable out) */
+    return 1;                            /* USB_EXIT_EJECT */
+}
 const struct usb_cdc_diag_t *usb_cdc_diag(void) { static struct usb_cdc_diag_t d; return &d; }
 int usb_cdc_getc(void) { return -1; }
 void usb_cdc_init(void) { }

@@ -37,6 +37,7 @@ void sim_storage_flush(void);
 int sim_sd_insert(const char *sd_img);   /* the script's sdin FILE */
 void sim_sd_eject(void);                 /* the script's sdout */
 extern int sim_cd_stuck;                 /* --cd-stuck: the empty slot reads "card in" (8 GB board) */
+extern const char *volatile g_sim_usb_cmd;   /* the script's usbdisk CMD: a cable in until a disk session runs it */
 
 /* sim_audio.c */
 void sim_audio_tick(void);            /* from the 10 ms tick (as audio_tick) */

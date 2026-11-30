@@ -448,6 +448,17 @@ Still open:
   512 MB 4736 free). 8 GB simulator (`build/f1-theme-names/`, before and after on the same image): a 23- and
   a 24-character file; before, both listed and the 24 one did not load; now only the 23 one, and it loads.
   Host theme test passes.
+- **Next firmware batch, item 5: F2, themes listed again after a USB session (GILB's Land phase 6,
+  2026-11-30), not committed:** `startup/ap_ui.c` `usb_session`: after a session that wrote, both theme
+  lists are read again (`theme_relist()`, `theme/theme.c`) before GILB.CFG is read again, and the themes in
+  use are found again by name; GILB.CFG's first line is now `# GILB settings 2: key=value` (config.c), the
+  marker GILB's Land reads (`cfgSelectsThemes`) before it sets `theme=` for a theme file it just copied.
+  +192 B resident (8 GB 4472 free). Simulator: new script command `usbdisk CMD` (sim_hw.c / sim_main.c: a
+  cable in; the next USB disk session runs CMD on the images, then ejects); with F2 a theme copied in the
+  session and named in GILB.CFG is on right after it, with F2 off the player stays on Classic.
+  **8 GB image with the whole batch (rule A, Look list, cleanup 1-5, pulled card, F1, F2):**
+  `build/HIFIEC90.IMG`, SHA-256 2D1705FF...AA76, copied to the user's 8 GB player (F:\HIFIEC90.IMG) on
+  2026-11-30 for the user's GILB's Land test (built in this checkout, not a clean clone).
 - **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
   (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
   the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once

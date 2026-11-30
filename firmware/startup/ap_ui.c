@@ -517,6 +517,22 @@ static void usb_session(void)
     ap_npx_clock();                      /* Echo Library may have left the PC's time (TIME.TXT) */
     if (wr)
         ap_npx_queue(2);                 /* tracks the PC deleted or replaced leave the queue */
+    if (wr) {                            /* F2: themes the PC added or removed listed now, before GILB.CFG is
+                                          * read again (a theme= naming one copied in this session finds it:
+                                          * GILB's Land installs a bundle and selects it); the themes in use
+                                          * found again by name (else the Look's first) */
+        char nm[2][THEME_NAME_MAX];
+
+        snprintf(nm[0], sizeof nm[0], "%s", theme_name_look(0, g_cfg.theme) ? theme_name_look(0, g_cfg.theme) : "");
+        snprintf(nm[1], sizeof nm[1], "%s", theme_name_look(1, g_cfg.retro_theme) ? theme_name_look(1, g_cfg.retro_theme) : "");
+        if (theme_relist() == 0) {
+            int i = theme_index_look(0, nm[0]), j = theme_index_look(1, nm[1]);
+
+            g_cfg.theme = (uint8_t)(i < 0 ? 0 : i);
+            g_cfg.retro_theme = (uint8_t)(j < 0 ? 0 : j);
+            theme_apply();               /* (a theme file the PC edited: its new colours) */
+        }
+    }
     if (config_reload_if_changed()) {    /* the PC's edit wins over our copy (services/config.c) */
         queue_set_mode(g_cfg.play);
         audio_set_volume_db(g_cfg.volume == CFG_VOLUME_MUTE ? -90 : g_cfg.volume);

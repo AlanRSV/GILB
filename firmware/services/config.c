@@ -302,7 +302,8 @@ static int text_of(char *t, unsigned long cap)
     else
         bt[0] = 0;
     n = snprintf(t, cap,
-                    "# GILB settings: key=value\n"
+                    "# GILB settings 2: key=value\n"   /* (2: themes listed again after a USB session, F2:
+                                                          * GILB's Land may then set theme= too) */
                     "play=%s\nbrightness=%u\nscreen_off=%s\nauto_off=%s\nusb=%s\nresume=%s\nstrip=%s\n"
                     "tags=%s\ncpu=%s\ndac_mhz=%u\ndac_charge=%s\nusb_out=%s\nusb_vbus=%s\nusb_out_ma=%u\nvolume=%s\n"
                     "# where the browser and the player were\nbrowse=%s\ncursor=%u\n%s%s%s",
