@@ -353,8 +353,15 @@ Dropped or set aside:
 Still open:
 
 - **GILB's Land (theme gallery, planned 2026-11-29, not started; the user: "save that plan for now"):**
-  the full plan is `musicorganizer/docs/THEME_GALLERY_PLAN.md` (uncommitted; moves to the new repo
-  AlanRSV/gilbs-land as docs/PLAN.md). Settled: its own site and repo; the theme and layout editors move
+  the full plan is `musicorganizer/docs/THEME_GALLERY_PLAN.md` (committed 5e7df8f on 2026-11-30, not pushed; moves to the new repo
+  AlanRSV/gilbs-land as docs/PLAN.md). **Phase 1 done and live 2026-11-30** (gilbs-land 523a65b, local
+  folder `C:\Users\loy\Documents\GitHub\gilbs-land`, 38 tests, `npm test` in WSL with ~/.local/node/bin):
+  https://gilbs-land-production.up.railway.app (Railway project `gilbs-land`, service id
+  812bf596-7b39-4e8c-8338-a4aa82d69428). The service follows the repo's main branch (connected
+  2026-11-30): a push deploys. The user (2026-11-30): phase 2 (removing Echo Library's theme code) waits
+  until a bundle saved from GILB's Land has been tried on a player. **Phase 3 (the bundle editor) built and live 2026-11-30 (gilbs-land
+  bc1e758)**; see gilbs-land docs/PLAN.md "Progress". Launch config `gilbs-land` (port 3002).
+  Settled: its own site and repo; the theme and layout editors move
   out of Echo Library; CC0; Discord sign-in, GILB Testers members only, 2 uploads each unless the
   "Theme maker" role; each upload is a bundle (theme + layout, edited together, saved as separate
   files); the user approves every upload; a webhook posts approved ones to #theme-gallery; starters
