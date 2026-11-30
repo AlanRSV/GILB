@@ -440,8 +440,8 @@ Still open:
   usual removal. Simulator (`--cd-stuck`, sdin / sdout / sdin): removed 1.4 s after the pull, the library
   back on Internal, the card found again when put back. +136 B resident (8 GB 5232 free, 512 MB 5304), +4 B
   RAM. Her second "bug" (the card found without a refresh) is the SD fix working as meant.
-- **Next firmware batch, item 4: F1, the 24-byte theme name (GILB's Land phase 0, 2026-11-30), not
-  committed:** `theme/theme_store.c` `found()` skips a theme file whose name (without .txt) is 24 bytes or
+- **Next firmware batch, item 4: F1, the 24-byte theme name (GILB's Land phase 0, 2026-11-30), committed fb26613,
+  not in an image yet:** `theme/theme_store.c` `found()` skips a theme file whose name (without .txt) is 24 bytes or
   more, as `ui/layout.c` does for layouts; before, it was listed cut to 23 and failed to load (the picker
   kept the previous theme's colours). Also `theme/theme_file.c`'s header example: comments on their own
   line (a comment after a value was always refused). The viz overlay only: core A unchanged (8 GB 4664,
@@ -449,7 +449,7 @@ Still open:
   a 24-character file; before, both listed and the 24 one did not load; now only the 23 one, and it loads.
   Host theme test passes.
 - **Next firmware batch, item 5: F2, themes listed again after a USB session (GILB's Land phase 6,
-  2026-11-30), not committed:** `startup/ap_ui.c` `usb_session`: after a session that wrote, both theme
+  2026-11-30), committed 2f25cd4:** `startup/ap_ui.c` `usb_session`: after a session that wrote, both theme
   lists are read again (`theme_relist()`, `theme/theme.c`) before GILB.CFG is read again, and the themes in
   use are found again by name; GILB.CFG's first line is now `# GILB settings 2: key=value` (config.c), the
   marker GILB's Land reads (`cfgSelectsThemes`) before it sets `theme=` for a theme file it just copied.
