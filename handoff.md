@@ -404,7 +404,14 @@ Still open:
   **Phase 4 (the Gallery) done and live 2026-12-01 (gilbs-land a158772).** **Phase 5 (uploads) pushed
   2026-12-01 (gilbs-land e322a3e):** tested end to end against a stand-in Discord (launch config
   `gilbs-land-auth-test`, port 3004, built in `~/gl-build`: Vite stalls on /mnt/c); not yet tried with real
-  Discord on the live site. The Discord app needs the redirect `<site>/auth/discord/callback`. Next steps, in order: (1) (done),
+  Discord on the live site. The Discord app needs the redirect `<site>/auth/discord/callback`. **The user
+  tested phase 5 live 2026-12-01: works.** **Phase 7 (How to share, `#how-to-share`) pushed 2026-12-01
+  (gilbs-land e15e14d).** **Phase 5b (Approve / Reject buttons in #gallery-queue) pushed 2026-12-01
+  (gilbs-land 65e6ef2):** off until Railway has DISCORD_BOT_TOKEN, DISCORD_PUBLIC_KEY and
+  DISCORD_QUEUE_CHANNEL_ID, the bot is in GILB Testers with access to #gallery-queue, and the app's
+  Interactions Endpoint URL is `<site>/discord/interactions`. **Set up and tested by the user 2026-12-01:
+  works.** The bot is a second Discord app (id 1577403456401055744: its token, public key and endpoint);
+  sign-in stays on the first (1577377957763223602). Every phase is built and live. Next steps, in order: (1) (done),
   filters, search, a detail view, Remix, Download, Add to player; (2) phase 5, uploads: Discord sign-in,
   the cap, the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the
   "Theme maker" role, and pastes the webhook URLs and ids into Railway); (3) phase 7, the "How to share"
