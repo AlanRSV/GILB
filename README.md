@@ -10,8 +10,9 @@ It was renamed from ReChord to GILB on 2026-11-24.
 **Download:** the newest image is on [GitHub Releases](https://github.com/AlanRSV/GILB/releases)
 and on GILB's download site (`site/` in this repository). How to install: [Install](#install).
 
-**Companion app:** [**Echo Library**](https://musicorganizer-production.up.railway.app/) makes the
-album covers, themes, layouts, playlists and boot splash GILB shows. More in [Echo Library](#echo-library).
+**Companion apps:** [**Echo Library**](https://musicorganizer-production.up.railway.app/) makes the
+album covers, playlists and boot splash GILB shows (more in [Echo Library](#echo-library));
+[**GILB's Land**](https://gilbs-land-production.up.railway.app/) makes themes and layouts.
 
 The first custom firmware for the Echo Mini is [**RECHO**](https://recho.atzkey.workers.dev), by
 its creator **Atzkey** ([Ko-fi](https://ko-fi.com/miauk)): it proved what this player can do, and
@@ -56,8 +57,6 @@ computer) and prepares it for the player. Source: [AlanRSV/musicorganizer](https
 - **Album covers:** GILB doesn't decode the pictures inside music files. Echo Library makes each
   album's cover files from its embedded art or a `cover.jpg` beside the tracks: **Covers › Make
   missing covers** does the whole library at once. It can also find missing covers online.
-- **Themes and layouts:** colour themes with a live preview, and the layout files Now Playing and
-  the other screens are drawn from.
 - **Playlists, splash and clock:** M3U8 playlists the player reads, the boot splash picture, and the
   player's clock.
 - **Library care:** tags checked against MusicBrainz, lyrics from LRCLIB, files the player can't
@@ -114,8 +113,9 @@ Vanadium browser); your music is read and changed on your own device and never u
   Library > Albums' grid has the pixel font, covers in the screen's two colours and the same scrollbar.
   Each Look keeps its own theme (Settings > Display > Theme lists the current Look's themes).
 - **Layouts** (Settings > Display > Layout, per Look): Now Playing, list rows, the header and most
-  other screens are drawn from layout files in `GILB/LAYOUTS/`, which Echo Library's editor makes
-  (move, resize, add). See [docs/LAYOUTS.md](docs/LAYOUTS.md).
+  other screens are drawn from layout files in `GILB/LAYOUTS/`, which GILB's Land's editor makes
+  (move, resize, add). A theme with a layout file of its own name brings that layout with it (a
+  bundle); bundles are also listed in Settings > Display > Look. See [docs/LAYOUTS.md](docs/LAYOUTS.md).
 - **Now Playing:** shows the cover tile (the album folder's 112×112 `cover112.rgb` pixel for pixel,
   else `cover56.rgb` at 2x), title, artist and album, format and rate badges, bit rate, progress,
   and the next track. Tap BACK to switch views:
@@ -147,8 +147,9 @@ Vanadium browser); your music is read and changed on your own device and never u
   `GILB/CJK.BIN` on the internal storage (Fusion Pixel 12 px, attached to each release).
   Built-in themes: Classic, Paper, Night, Contrast and Pink for Modern; LCD, Amber, Green LCD and
   Mono for Retro. More come as files in `GILB/THEMES/<name>.txt` (Retro's in `GILB/THEMES/RETRO/`;
-  Echo Library's Themes page makes them with a live preview): Settings > Display > Refresh themes
-  reads the folder again, and they are listed under Theme after the built-ins.
+  [GILB's Land](https://gilbs-land-production.up.railway.app/) makes them with a live preview and
+  switches the player to them after a USB session, through `GILB/LOOK.TXT`): Settings > Display >
+  Refresh themes reads the folder again, and they are listed under Theme after the built-ins.
 - **Fast:** keys are sampled every 10 ms on a timer and timed in milliseconds. Each key press
   repaints only what changed. On the device, a key reaches the screen in about 8 ms (median).
 

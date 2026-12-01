@@ -1,7 +1,7 @@
 # Layouts: screens described by files
 
 A layout says where each part of a screen goes, how big it is, its font, colour and alignment.
-The player draws the screen from it; Echo Library's layout editor makes them (drag, resize, add).
+The player draws the screen from it; GILB's Land's editor makes them (drag, resize, add), together with a theme of the same name (a bundle: the theme brings its layout).
 Colours are the theme's: a layout names colour roles (`text`, `accent`, ...), never colours, so one
 layout works with every theme.
 

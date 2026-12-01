@@ -1,6 +1,6 @@
 /*
  * theme_store.c -- the themes the picker offers: the built-ins (themes_builtin.c), then each
- * GILB/THEMES/<name>.txt on Internal (theme_file.c's key=value format; Echo Library's theme
+ * GILB/THEMES/<name>.txt on Internal (theme_file.c's key=value format; GILB's Land's theme
  * editor writes them). Look: Retro has its own: the Retro built-ins (themes_builtin.c, three
  * colours each), then GILB/THEMES/RETRO/<name>.txt, whose glass, ink and highlight (default:
  * LCD's) make the whole theme (theme_retro_derive); any other key the file names still applies.

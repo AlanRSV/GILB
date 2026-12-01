@@ -396,21 +396,21 @@ Still open:
   `layout=Other` kept), previewing Glow then picking Dusk leaves `retro_theme` alone, BACK restores, Dusk
   then Modern -> Classic + Other.
 
-- **GILB's Land (theme gallery):** the plan is `gilbs-land/docs/PLAN.md` (Echo Library's copy,
-  `musicorganizer/docs/THEME_GALLERY_PLAN.md`, committed 5e7df8f, not pushed, goes in phase 2).
-  Next steps, in order: (1) the two phase 3 gaps: a bundle with a built-in theme (layout makers), Delete
-  buttons in the "folder is full" message; (2) phase 4, the gallery: the 9 starters as cards in their own
-  colours and layout, filters, search, a detail view, Remix, Download, Add to player; (3) phase 0, firmware
-  F1 (the 23-byte theme name): done in the next firmware batch (item 4); (4) phase 5, uploads: Discord sign-in, the cap,
-  the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the "Theme maker"
-  role, and pastes the webhook URLs and ids into Railway); (5) phase 7, the "How to share" page; (6) phase
-  5b (optional), Approve/Reject buttons in Discord. Waiting: phase 2 (a player test of a saved bundle),
-  phase 6 (F2, needs the core A cleanup batch for 8 GB). **Phase 1 done and live 2026-11-30** (gilbs-land 523a65b, local
+- **GILB's Land (theme gallery):** the plan is `gilbs-land/docs/PLAN.md`. **Phase 2 done 2026-12-01** (after the
+  user's player test): Echo Library's theme and layout editors, their modules, tests and its copy of the plan
+  are gone; its Themes page and start button link to GILB's Land; the GILB download site has a "Make it
+  yours" section linking both; README, docs/LAYOUTS.md point to GILB's Land. Done since: phase 3's gaps,
+  F1, F2, phase 6 (through GILB/LOOK.TXT).
+  Next steps, in order: (1) phase 4, the gallery: the 9 starters as cards in their own colours and layout,
+  filters, search, a detail view, Remix, Download, Add to player; (2) phase 5, uploads: Discord sign-in,
+  the cap, the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the
+  "Theme maker" role, and pastes the webhook URLs and ids into Railway); (3) phase 7, the "How to share"
+  page; (4) phase 5b (optional), Approve/Reject buttons in Discord. **Phase 1 done and live 2026-11-30** (gilbs-land 523a65b, local
   folder `C:\Users\loy\Documents\GitHub\gilbs-land`, 38 tests, `npm test` in WSL with ~/.local/node/bin):
   https://gilbs-land-production.up.railway.app (Railway project `gilbs-land`, service id
   812bf596-7b39-4e8c-8338-a4aa82d69428). The service follows the repo's main branch (connected
   2026-11-30): a push deploys. The user (2026-11-30): phase 2 (removing Echo Library's theme code) waits
-  until a bundle saved from GILB's Land has been tried on a player. **Phase 3 (the bundle editor) built and live 2026-11-30 (gilbs-land
+  until a bundle saved from GILB's Land has been tried on a player. **Done 2026-12-01: the user saved a bundle from GILB's Land to the 8 GB player (image 6F63A815, LOOK.TXT) and it worked: phase 2 may start.** **Phase 3 (the bundle editor) built and live 2026-11-30 (gilbs-land
   bc1e758)**; see gilbs-land docs/PLAN.md "Progress". Launch config `gilbs-land` (port 3002).
   Settled: its own site and repo; the theme and layout editors move
   out of Echo Library; CC0; Discord sign-in, GILB Testers members only, 2 uploads each unless the
