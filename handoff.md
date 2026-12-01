@@ -401,7 +401,10 @@ Still open:
   are gone; its Themes page and start button link to GILB's Land; the GILB download site has a "Make it
   yours" section linking both; README, docs/LAYOUTS.md point to GILB's Land. Done since: phase 3's gaps,
   F1, F2, phase 6 (through GILB/LOOK.TXT).
-  Next steps, in order: (1) phase 4, the gallery: the 9 starters as cards in their own colours and layout,
+  **Phase 4 (the Gallery) done and live 2026-12-01 (gilbs-land a158772).** **Phase 5 (uploads) pushed
+  2026-12-01 (gilbs-land e322a3e):** tested end to end against a stand-in Discord (launch config
+  `gilbs-land-auth-test`, port 3004, built in `~/gl-build`: Vite stalls on /mnt/c); not yet tried with real
+  Discord on the live site. The Discord app needs the redirect `<site>/auth/discord/callback`. Next steps, in order: (1) (done),
   filters, search, a detail view, Remix, Download, Add to player; (2) phase 5, uploads: Discord sign-in,
   the cap, the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the
   "Theme maker" role, and pastes the webhook URLs and ids into Railway); (3) phase 7, the "How to share"
