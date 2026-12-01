@@ -459,6 +459,17 @@ Still open:
   **8 GB image with the whole batch (rule A, Look list, cleanup 1-5, pulled card, F1, F2):**
   `build/HIFIEC90.IMG`, SHA-256 2D1705FF...AA76, copied to the user's 8 GB player (F:\HIFIEC90.IMG) on
   2026-11-30 for the user's GILB's Land test (built in this checkout, not a clean clone).
+- **Next firmware batch, item 6: GILB/LOOK.TXT (2026-12-01), committed with this note, not in a release yet
+  (pushed on the user's word):** the user's test: GILB's Land could not save GILB.CFG,
+  Chrome's File System Access refuses that name ("Name is not allowed") and hides it from listings, so the
+  site saw no F2 marker either. Now the site writes GILB/LOOK.TXT (look=, theme=/retro_theme=,
+  layout=/retro_layout=, an empty layout= is Built-in; gilbs-land 7070823, live) and the firmware, after a
+  USB disk session that wrote, once the theme lists and GILB.CFG are read again, applies it
+  (`config_look_file`, lay overlay, only those keys; `apply_text` shared with `config_load`), deletes it,
+  applies the theme and saves GILB.CFG (`startup/ap_ui.c`, gate `ap_config_look`). +156 B resident (8 GB
+  4316 free, 512 MB 4388). Simulator (`usbdisk`): the player ends on the bundle, LOOK.TXT gone, GILB.CFG
+  saved with theme= and layout=. 8 GB image `build/HIFIEC90.IMG` SHA-256 6F63A815...E131 copied to the
+  user's player (F:) 2026-12-01. The F2 GILB.CFG marker stays (harmless; nothing reads it now).
 - **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
   (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
   the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once

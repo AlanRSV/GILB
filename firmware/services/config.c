@@ -215,12 +215,35 @@ static uint32_t fnv(const char *s, unsigned long n)
     return h;
 }
 
+/* key=value lines into g_cfg (# comments; \r\n or \n). look_only: only the Look's keys (GILB/LOOK.TXT). */
+OVL_TEXT(lay) static void apply_text(char *text, int look_only)
+{
+    char *p, *e;
+
+    for (p = text; *p; p = e) {
+        char *eq, *nl = strchr(p, '\n');
+
+        e = nl ? nl + 1 : p + strlen(p);
+        if (nl) {
+            *nl = 0;
+            if (nl > p && nl[-1] == '\r')
+                nl[-1] = 0;
+        }
+        if (*p == '#' || !(eq = strchr(p, '=')))
+            continue;
+        *eq = 0;
+        if (!look_only || !strcmp(p, "look") || !strcmp(p, "theme") || !strcmp(p, "retro_theme") ||
+            !strcmp(p, "layout") || !strcmp(p, "retro_layout"))
+            set(p, eq + 1);
+    }
+}
+
 /* In the lay overlay (resident code is short, 2026-11-25): read at boot and after a USB disk session,
  * through ap_config_load (startup/ap_ovl.c); saving stays resident. */
 OVL_TEXT(lay) int config_load(void)
 {
     s_ready = 1;
-    char text[1024], *p, *e;
+    char text[1024];
     fs_file_t *f;
     long n;
 
@@ -234,21 +257,29 @@ OVL_TEXT(lay) int config_load(void)
         return -2;
     text[n] = 0;
     s_hash = fnv(text, (unsigned long)n);
-    for (p = text; *p; p = e) {
-        char *eq, *nl = strchr(p, '\n');
-
-        e = nl ? nl + 1 : p + strlen(p);
-        if (nl) {
-            *nl = 0;
-            if (nl > p && nl[-1] == '\r')
-                nl[-1] = 0;
-        }
-        if (*p == '#' || !(eq = strchr(p, '=')))
-            continue;
-        *eq = 0;
-        set(p, eq + 1);
-    }
+    apply_text(text, 0);
     return 0;
+}
+
+/* GILB/LOOK.TXT (2026-12-01): what GILB's Land selects after it installs a bundle. A web page may not
+ * write GILB.CFG (Chrome's File System Access refuses that name: the user's test, "Name is not allowed"),
+ * so the site writes this .txt instead: look=, theme=, retro_theme=, layout=, retro_layout= lines (no other
+ * key is taken). Read after a USB disk session, once the theme lists are read again (F2, startup/ap_ui.c),
+ * then deleted. 1 when it was there (the caller applies the theme and saves GILB.CFG), else 0. */
+OVL_TEXT(lay) int config_look_file(void)
+{
+    char text[256];
+    fs_file_t *f = fs_open_read(LOOK_PATH);
+    long n;
+
+    if (!f)
+        return 0;
+    n = fs_read(f, text, sizeof text - 1);
+    fs_close(f);
+    text[n > 0 ? n : 0] = 0;
+    apply_text(text, 1);
+    (void)fs_remove(LOOK_PATH);
+    return 1;
 }
 
 /* 1 when the file's text is not what we last read or wrote (its own frame: config_load's 1 KiB

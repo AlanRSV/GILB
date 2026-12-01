@@ -540,6 +540,13 @@ static void usb_session(void)
         log_printf("cfg: changed on the PC, read again: play %s, volume %d (bt=, display=: at the next start)",
                    queue_mode_name(g_cfg.play), g_cfg.volume);
     }
+    if (wr && ap_config_look() > 0) {    /* GILB/LOOK.TXT: what GILB's Land selected (it may not write
+                                          * GILB.CFG: services/config.c), after the lists and GILB.CFG */
+        theme_apply();
+        config_save_later();
+        log_printf("cfg: GILB/LOOK.TXT applied: look %u, theme %u, retro theme %u", (unsigned)g_cfg.look,
+                   (unsigned)g_cfg.theme, (unsigned)g_cfg.retro_theme);
+    }
     s_pass_held = 1;                     /* (the session's time is not a slow pass of the loop) */
     while (keys_power())                 /* don't leak the exit press */
         cpu_wait_tick();

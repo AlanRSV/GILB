@@ -527,8 +527,9 @@ typedef struct {
     int (*load)(void);
     int (*cfg)(void);                    /* services/config.c config_load */
     int (*screen)(int id);
+    int (*look)(void);                   /* services/config.c config_look_file (GILB/LOOK.TXT) */
 } lay_api_t;
-static const lay_api_t k_lay OVL_API(lay) = { lay_np, lay_scan, lay_load, config_load, lay_screen };
+static const lay_api_t k_lay OVL_API(lay) = { lay_np, lay_scan, lay_load, config_load, lay_screen, config_look_file };
 OVL_HEADER(lay, OVL_LAY, &k_lay);
 
 /* Now Playing's cover view from its layout; 0 when the overlay cannot be had (Modern's hand-made one
@@ -564,6 +565,13 @@ const char *ap_lay_builtin(int look)
 int ap_lay_screen(int id)
 {
     return npx_ok() ? GATE(ovl_get, OVL_LAY, lay_api_t, 0, screen(id)) : 0;
+}
+
+/* GILB/LOOK.TXT applied and deleted (after a USB disk session: GILB's Land's selection). The theme names
+ * are listed already (theme_relist, before). */
+int ap_config_look(void)
+{
+    return npx_ok() ? GATE(ovl_get, OVL_LAY, lay_api_t, 0, look()) : 0;
 }
 
 /* GILB.CFG read (services/config.c: boot, and after a USB disk session). */

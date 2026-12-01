@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #define CONFIG_PATH "/Internal/GILB.CFG"
+#define LOOK_PATH "/Internal/GILB/LOOK.TXT"   /* GILB's Land's selection after an install (config_look_file) */
 
 enum { CFG_USB_ASK = 0, CFG_USB_DISK, CFG_USB_DAC, CFG_USB_CHARGE };
 enum { CFG_RESUME_OFF = 0, CFG_RESUME_FOLDER, CFG_RESUME_TRACK };
@@ -75,6 +76,8 @@ void config_reset(void);         /* everything to defaults */
 int config_load(void);           /* 0, or < 0 (defaults stay); the lay overlay's: */
 int ap_config_load(void);        /* its gate (startup/ap_ovl.c): < 0 also when the overlay cannot be
                                   * had (then nothing is saved over the file: s_ready stays 0) */
+int config_look_file(void);      /* the lay overlay's: GILB/LOOK.TXT applied and deleted: 1, or 0 (none) */
+int ap_config_look(void);        /* its gate (startup/ap_ovl.c): 0 also when the overlay cannot be had */
 int config_reload_if_changed(void);   /* after a USB disk session: 1 = the PC changed the file, read again */
 /* Writes the file when its text changed since the last load/save. 0, or < 0. */
 int config_save(void);
