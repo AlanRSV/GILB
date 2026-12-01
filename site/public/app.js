@@ -21,12 +21,11 @@
   function show(d) {
     const repoUrl = `https://github.com/${d.repo}`;
     if (d.error) {                               // (GitHub's API refused the server: its direct links still work)
-      box.innerHTML = `<div class="files">${fileCard({
-          board: '8 GB', name: 'HIFIEC90.IMG', url: `${repoUrl}/releases/latest/download/HIFIEC90.IMG` })}</div>
+      box.innerHTML = `<div class="files">${[['8 GB', 'HIFIEC90.IMG'], ['512 MB', 'MINIV900.IMG']].map(([board, name]) =>
+          fileCard({ board, name, url: `${repoUrl}/releases/latest/download/${name}` })).join('')}</div>
         <p class="others">The newest release, straight from GitHub (its size, checksum and notes could not be loaded
           just now). The other files: <a href="${repoUrl}/releases/latest" rel="noopener">the release on GitHub</a> ·
-          <a href="${repoUrl}/releases" rel="noopener">all releases</a>. The 512 MB board is still being tested:
-          see <a href="#beta">Beta builds</a>.</p>`;
+          <a href="${repoUrl}/releases" rel="noopener">all releases</a>.</p>`;
       return;
     }
     if (!d.release) {
@@ -59,10 +58,9 @@
   fetch('/api/latest').then((r) => r.json()).then(show)
     .catch(() => show({ repo: 'AlanRSV/GILB', error: 'offline' }));
 
-  // The betas (/api/betas): early betas of new features, and the 512 MB board's; a line instead when a
-  // kind has none.
+  // The betas (/api/betas): every pre-release (early betas of new features, a board's test build), or a line
+  // when there's none.
   const betaBox = document.getElementById('betas');
-  const earlyBox = document.getElementById('early-list');
 
   function betaCard(r) {
     const boards = r.files.filter((f) => f.board);
@@ -78,29 +76,25 @@
     </div>`;
   }
 
-  [betaBox, earlyBox].forEach((box) => box.addEventListener('click', (e) => {
+  betaBox.addEventListener('click', (e) => {
     const b = e.target.closest('[data-copy]');
     if (!b) return;
     navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'copied'; setTimeout(() => { b.textContent = 'copy'; }, 1500); });
-  }));
+  });
 
   const betaList = (repo) => `https://github.com/${repo}/releases`;
   const failed = (repo) => `<p class="muted">The list could not be loaded just now. Betas are the releases marked
     "Pre-release" on <a href="${betaList(repo)}" rel="noopener">GitHub's releases page</a>.</p>`;
   fetch('/api/betas').then((r) => r.json()).then((d) => {
     if (d.error) {
-      betaBox.innerHTML = earlyBox.innerHTML = failed(d.repo);
+      betaBox.innerHTML = failed(d.repo);
       return;
     }
     const all = d.betas || [];
-    const early = all.filter((r) => r.kind === 'early');
-    const board = all.filter((r) => r.kind !== 'early');
     // (notes: GitHub's own sanitized rendering)
-    earlyBox.innerHTML = early.length ? early.map(betaCard).join('')
-      : '<p class="muted">No early beta right now: the newest features are in the release above.</p>';
-    betaBox.innerHTML = board.length ? board.map(betaCard).join('')
-      : '<p class="muted">No 512 MB build to test right now.</p>';
+    betaBox.innerHTML = all.length ? all.map(betaCard).join('')
+      : '<p class="muted">No beta right now: the newest features are in the release above.</p>';
   }).catch(() => {
-    betaBox.innerHTML = earlyBox.innerHTML = failed('AlanRSV/GILB');
+    betaBox.innerHTML = failed('AlanRSV/GILB');
   });
 })();

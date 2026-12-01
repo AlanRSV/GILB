@@ -10,14 +10,14 @@ updates the site with no redeploy.
   (60 requests an hour without a token).
 - `public/`: the page (`index.html`, `style.css`, `app.js`) and four screenshots from `docs/images/`.
 
-The page offers the files by name: `HIFIEC90.IMG` (8 GB board) and `MINIV900.IMG` (512 MB board, still
-being tested: published only as a beta, and the page says so). Any
-other file attached to a release is listed under them.
+The page offers the files by name: `HIFIEC90.IMG` (8 GB board) and `MINIV900.IMG` (512 MB board), both
+attached to each release (since 2026-12-01 both boards are released together). Any other file attached to
+a release is listed under them.
 
 ## Publishing a firmware release
 
-1. Build the image (`handoff.md`, Build): `build/HIFIEC90.IMG` (and `build/MINIV900.IMG` for the 512 MB
-   board, `BOARD=512m`).
+1. Build both images on the release commit: `sh release/build.sh` (8 GB, `build/release/`) and
+   `BOARD=512m sh release/build.sh` (512 MB, `build/release-512m/`).
 2. On GitHub: **Releases › Draft a new release**, a tag such as `v2026.11.25`, a title, notes (shown on
    the site under "What's new"), attach the `.IMG` files, **Publish release**.
 3. The site shows it within 10 minutes (the cache), or at once after a restart.
@@ -25,16 +25,10 @@ other file attached to a release is listed under them.
 ## Publishing a beta
 
 A beta is a GitHub **pre-release**: draft the release as above, tick **Set as a pre-release**, publish.
-It never becomes the main download (GitHub's "latest" release is never a pre-release). The tag decides
-where the page shows it:
-
-- **Early Beta**: a tag with `early` in it, e.g. `v2026.11.27-early`. New features still being tried
-  out, such as Settings › System › Programs: build those images with `PROGRAMS=1`
-  (`docs/PROGRAMS.md`).
-- **512 MB board (beta)**: any other pre-release, e.g. `v2026.11.26-512m-beta`: the 512 MB board's
-  build while it is being tested.
-
-Each section shows the newest 3 (`BETAS`), or a line saying there is none.
+It never becomes the main download (GitHub's "latest" release is never a pre-release). The page's
+**Beta** section lists the newest pre-releases (3 of each kind, `BETAS`): a tag with `early` in it
+(e.g. `v2026.11.27-early`) is badged "Early beta", any other "Beta". Programs builds use `PROGRAMS=1`
+(`docs/PROGRAMS.md`). With none, the section says so.
 
 ## Hosting on Railway
 

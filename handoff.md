@@ -30,6 +30,15 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   on the player, and replies "Looks right", "All works" and so on.
 - **Commit straight to `main`, and only when the user says "Commit and push."** End every commit message with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Release v2026.12.01, both boards (the user, 2026-12-01; prepared, not published yet):** the 512 MB board is
+  out of beta; one release with `HIFIEC90.IMG` (SHA-256 FE16C956...2F722) and `MINIV900.IMG` (B6A6D013...4329),
+  `CJK.BIN`, `OFL.txt`, built clean from 0bfe80d in a WSL clone (`~/gilb-rel`; 8 GB 4316 B free, 512 MB 4388),
+  copied with the notes to `build/release-2026.12.01/`. 8 GB as Latest; the early beta (v2026.11.27-early-2) and
+  the 512 MB beta 2 pre-releases removed (tags kept). The download site shows both boards from the release
+  and one "Beta" section for any pre-release (site/public); README updated.
+- **Keys for the next releases (the user, 2026-12-01): both boards `REVERSE_LISTS=1 SWAP_VOLUME=0`** (VOL-
+  moves up in lists, VOL+ louder: as the user's own player and v2026.11.25; `release/build.sh` already does
+  this). This changes the 512 MB beta's lists from stock's direction; the user waits for testers' feedback.
 - **512 MB tester builds, from 2026-11-29: `REVERSE_LISTS=0 SWAP_VOLUME=0`** (Nya in #feature-ideas: both
   follow the on-screen bar; VOL+ up in lists and VOL+ louder). Sent as build/test-512m-keys/MINIV900.IMG
   (SHA-256 37255247...fccb) in #bug-reports, replacing build/test-512m-batch; the note below is older.

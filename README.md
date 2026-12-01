@@ -2,9 +2,8 @@
 
 **GILB** is a free, from-source custom firmware for the **SNOWSKY (FiiO) Echo Mini**, a fork of
 **ReChord**: its own code on both of the player's cores, from boot to the screen you see. GILB is
-made and tested on the **8 GB** board (two units), and its releases are for that board. The
-**512 MB** board has a beta, tested by a few users (pre-releases named "for 512 MB" on
-[GitHub Releases](https://github.com/AlanRSV/GILB/releases)).
+made on the **8 GB** board (two units) and tested on both boards; each release has an image for
+each: `HIFIEC90.IMG` (8 GB) and `MINIV900.IMG` (512 MB, tested by users on their players).
 It was renamed from ReChord to GILB on 2026-11-24.
 
 **Download:** the newest image is on [GitHub Releases](https://github.com/AlanRSV/GILB/releases)
@@ -138,8 +137,8 @@ Vanadium browser); your music is read and changed on your own device and never u
   - BACK goes up; hold BACK for Home. PLAY held on a menu goes to Now Playing.
     - On Now Playing: tap BACK to switch views (MENU goes back to the list, as before).
   - MENU switches between Now Playing and the library; hold MENU for Options.
-  - A `REVERSE_LISTS=1` build swaps the list keys: VOL− moves up, VOL+ down. A `SWAP_VOLUME=1`
-    build (the 512 MB beta) swaps the volume too: VOL− turns it up.
+  - A `REVERSE_LISTS=1` build swaps the list keys: VOL− moves up, VOL+ down (the releases, both
+    boards). A `SWAP_VOLUME=1` build swaps the volume too: VOL− turns it up.
   - Every button and combination (the shortcut bar, key lock, screen off, USB DAC, power-on
     keys): [docs/KEYS.md](docs/KEYS.md).
 - **Text and themes:** Noto Sans in five sizes, with Latin, curly quotes and Devanagari.
@@ -208,7 +207,8 @@ bus, as stock does; if a wide bus ever fails, the 8 GB build falls back to 1 bit
 that document). Keep maskrom recovery at hand.
 
 **Known limits:**
-- 512 MB board: not tested in this fork, and no image is released for it.
+- 512 MB board: tested by users on their players (the developers have none); Bluetooth on it hasn't
+  been reported on yet.
 - Bluetooth: the JieLi module takes the DAC's analog output and sends SBC; no better codec is
   possible without replacing the module ([docs/BT_DEVICE_NOTES.md](docs/BT_DEVICE_NOTES.md)).
 - AAC, Vorbis and WMA decode in software: the chip's FFT block can't be read back
@@ -237,13 +237,12 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 > Keep the stock firmware at hand. Flashing modified firmware is at your own risk.
 
-- **Updater (8 GB board):** download `HIFIEC90.IMG` from the
+- **Updater:** download your board's image (`HIFIEC90.IMG` for 8 GB, `MINIV900.IMG` for 512 MB) from the
   [newest release](https://github.com/AlanRSV/GILB/releases) and check its SHA-256 against the
   release notes. Copy it to the player's root, eject, and confirm on the player. Stock's updater
   takes it the first time; after that GILB's own does it (it shows the file's SHA-256; PLAY
   installs). For Japanese, Chinese and Korean text, also copy the release's `CJK.BIN` to
   `GILB/CJK.BIN` on the internal storage.
-- **512 MB board:** no image is released; `BOARD=512m` builds `MINIV900.IMG`, untested in this fork.
 - **Maskrom:**
   1. Unplug USB, press RST with a paperclip, hold every key except power, and plug USB in.
   2. Pad the image to 512-byte sectors and write it with `rkdeveloptool wl` to both firmware
