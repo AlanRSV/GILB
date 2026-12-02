@@ -19,10 +19,16 @@
 #include "drivers/icons.h"
 #include "../theme/theme.h"
 
-#define HDR_Y    0                /* header: rows 0..19 (text 0..17, the hold line 18..19, divider on 19) */
-#define HOLD_Y   18
-#define BODY_Y   20               /* body: rows 20..169 */
-#define LIST_Y   21               /* list rows: 7 of 21 px from row 21 */
+/* The header's height: 20 (rows 0..19: text 0..17, the hold line 18..19, the divider on 19), or its
+ * layout's ([header] height N, 20..32: ui/layout.c). The screens draw their body from row 20 and the
+ * header is drawn last, over it (ui/nav.c nav_draw); the list rows start a row under the header (7 of
+ * 21 px with the 20 px one). */
+extern uint8_t g_hdr_h;
+#define HDR_Y    0
+#define BODY_Y   20
+#define HOLD_Y   ((int)g_hdr_h - 2)
+#define LIST_Y   ((int)g_hdr_h + 1)
+#define LIST_ROWS(h) ((DISPLAY_H - 2 - LIST_Y) / (h))   /* rows of h px that fit (147 px with the 20 px header) */
 #define ROW_H    21
 #define NROWS    7
 #define NROWS_MAX 8              /* rows a layout's height may give (ui/layout.h LROW_MIN) */
@@ -68,6 +74,7 @@ typedef struct {
     char elapsed[8];
     char vol[16];                 /* "−32", "BT −20" */
     char clock[10];               /* "3:42 PM", "15:42", "" (services/wallclock.h) */
+    char count[12];               /* a list's place "3/17" while it scrolls (the title's count=) */
 } hdr_t;
 void frame_status(const hdr_t *h);        /* compares field by field */
 

@@ -45,6 +45,8 @@ static struct {                           /* the visible rows, fitted */
     rc_t c[NROWS_MAX];
 } L;
 
+#define GRID_H (DISPLAY_H - 2 - LIST_Y)   /* the grid's two rows of covers (147 px with the 20 px header) */
+
 /* a list row's height: its layout's (ui/layout.h g_lrow_h), but the grid's and a question's */
 #define RH (nav_top() && nav_top()->kind != PK_LIST ? ROW_H : g_lrow_h)
 
@@ -63,7 +65,7 @@ static void entered(int first)
 
     if (is_list(p)) {
         L.y0 = p->kind == PK_QUESTION ? 64 : LIST_Y;
-        L.nr = p->kind == PK_QUESTION || p->kind == PK_GRID ? 4 : NROWS * ROW_H / g_lrow_h;   /* (147 px of rows) */
+        L.nr = p->kind == PK_QUESTION || p->kind == PK_GRID ? 4 : LIST_ROWS(g_lrow_h);
     }
     s_force = 1;
     if (p && p->enter)
@@ -168,7 +170,8 @@ static int fill(int s, int i)
 static void inval_slot(int s)
 {
     if (s >= 0 && s < L.nr && nav_top() && nav_top()->kind == PK_GRID)
-        ui_invalidate((s & 1) * 160, LIST_Y + (s >> 1) * 73, (s & 1) * 160 + 159, LIST_Y + (s >> 1) * 73 + 72);
+        ui_invalidate((s & 1) * 160, LIST_Y + (s >> 1) * GRID_H / 2, (s & 1) * 160 + 159,
+                      LIST_Y + (s >> 1) * GRID_H / 2 + GRID_H / 2 - 1);
     else if (s >= 0 && s < L.nr)
         ui_invalidate(0, L.y0 + s * RH, 315, L.y0 + s * RH + RH - 1);
 }
@@ -382,10 +385,13 @@ void lay_screen_draw(int id, const lay_ctx_t *c, int dy)
         case LK_FRAME:
             ui_frame_rect(e->x, y, w, e->h, col);
             break;
-        case LK_ICON:
-            if (c->icon != NO_ICON)
-                ui_icon(c->icon, e->x, y, e->color == LCOL_DEF ? c->icon_c : col);
+        case LK_ICON: {                   /* (name=: that icon, e->a - 1) */
+            int ic = e->a ? e->a - 1 : c->icon;
+
+            if (ic != NO_ICON)
+                ui_icon(ic, e->x, y, e->color == LCOL_DEF ? c->icon_c : col);
             break;
+        }
         case LK_BAR: {                    /* the level v of lo..hi: a box a step, outlined, or a line */
             if (e->field == LF_SPECTRUM || e->field == LF_EQ)
                 break;                    /* (ui/spectrum.c's, ui/eq_page.c's) */
@@ -574,8 +580,11 @@ static void list_draw(void)
     int h = L.nr * RH, n;
     const lay_el_t *els;
 
-    if (g_lay_key < 0 && ap_lay_load() && nav_top()->kind == PK_LIST && L.nr != NROWS * ROW_H / g_lrow_h) {
-        L.nr = NROWS * ROW_H / g_lrow_h;  /* (a layout with another row height: the rows refitted, drawn again) */
+    if (g_lay_key < 0 && ap_lay_load() && nav_top()->kind == PK_LIST &&
+        (L.nr != LIST_ROWS(g_lrow_h) || L.y0 != LIST_Y)) {
+        L.nr = LIST_ROWS(g_lrow_h);      /* (a layout with another row or header height: the rows refitted,
+                                            drawn again) */
+        L.y0 = LIST_Y;
         list_reload();
         ui_invalidate_all();
         return;
@@ -603,7 +612,7 @@ static void list_draw(void)
  * cover56.rgb (56 x 56 RGB565) is streamed from its file band by band while the screen is flushed:
  * no picture in RAM. g_grid_cover (ui/lib_ui.c, as it gives the rows): the visible albums' covers. */
 #define GRID_CW 160
-#define GRID_CH 73
+#define GRID_CH (GRID_H / 2)                /* (73 with the 20 px header) */
 #define GRID_Y0 LIST_Y
 
 static uint8_t s_gtint;                    /* Look: Retro: the covers in the theme's two colours */
@@ -639,12 +648,12 @@ OVL_TEXT(viz) void nav_grid_draw(void)
     static const uint16_t hues[8] OVL_RODATA(viz) = { 0x7A7A, 0x2C70, 0xC287, 0x3B78, 0xAA2B, 0x5C65, 0xB3C3, 0x4AF5 };
     const theme_t *t = T;
     const ent_t *e = top();
-    int h = L.nr ? 7 * ROW_H : 0, r = g_cfg.look;   /* r: Look: Retro (PX, tinted covers, its scrollbar) */
+    int h = L.nr ? GRID_H : 0, r = g_cfg.look;   /* r: Look: Retro (PX, tinted covers, its scrollbar) */
 
     s_gtint = (uint8_t)r;
     for (int i = 0; r && i < 32; i++)
         s_gpal[i] = ui_mix(t->text, t->background, i * 8 + 4);
-    ui_fill(0, GRID_Y0, DISPLAY_W, 7 * ROW_H, t->background);
+    ui_fill(0, GRID_Y0, DISPLAY_W, GRID_H, t->background);
     if (!L.n) {
         ui_text(r ? &font_px : &font_b13, 0, GRID_Y0 + 50, DISPLAY_W, 1, "Nothing here", t->text_dim, GRID_Y0,
                 GRID_Y0 + h - 1);
@@ -738,15 +747,13 @@ void nav_draw(void)
         g_idle = 0;                       /* (the overlay can't be had now: the page instead) */
         display_clear(T->background);
     }
-    frame_draw();
-    if (!p)
-        return;
-    if (p->kind == PK_QUESTION && p->draw)
+    if (p && p->kind == PK_QUESTION && p->draw)
         p->draw();
     if (is_list(p))
         list_draw();
-    else if (p->draw)
+    else if (p && p->draw)
         p->draw();
+    frame_draw();                         /* (last: a layout's taller header is over the body's top rows) */
 }
 
 void nav_toast(int icon, int tone, const char *fmt, ...)
@@ -1089,6 +1096,8 @@ void nav_tick(void)
     s_model_at = now;
     memset(&h, 0, sizeof h);
     nav_header(&h);
+    if (p && p->kind == PK_LIST && L.n > L.nr)
+        snprintf(h.count, sizeof h.count, "%d/%d", top()->cur + 1, L.n);
     {
         static uint8_t s_out = ICON_SPEAKER;
 

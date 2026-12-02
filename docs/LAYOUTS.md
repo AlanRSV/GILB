@@ -136,11 +136,40 @@ hide that part.
 | `alt=` | the font for letters `px` lacks |
 | `on=` (title) | its icon's colour |
 | `np=volume` (title) | Now Playing's title is the play mark and the volume ("-12dB"), as Retro |
+| `x=`, `ix=`, `iy=` (title) | the title's left edge, and its icon's top-left (without `x=`: the icon at 5,4, the title at 22) |
+| `count=` (title) | a list's place ("3/17", s8, `text_dim`) 6 px after the title at that baseline, while the list scrolls |
+| `toast=W` (title) | toasts take the whole header: a cell W px wide in the toast's colour (`success`, `warn` or `danger`) with its icon at `ix`,`iy` in `on_accent`, the words before ": " in the title's font and that colour at `x`, the rest in b13 `text` after them |
+
+A part's icon follows its baseline: the battery at `y` − 9, the other icons at `y` − 10 (y=14: as before).
+
+`height N` (20..32) makes the header taller. The header is drawn over the body's top rows, so the body's
+elements start under it; the list rows start a row under the header, and as many fit as before in what
+is left. `box x y w h color=` lines paint the header's own cells and rules (over its background and
+the hold line, under its parts and title). Spine's header, for example:
+
+```
+[header]
+height 26
+box 0 0 320 25 color=background
+box 0 0 26 26 color=surface
+part battery y=19
+part percent font=s8 y=18 gap=3
+part clock font=s8 y=18 gap=8
+part volume font=b13 y=19 gap=8 color=text
+part output y=19 gap=13
+part lock y=19 gap=15 color=warn
+part play font=b13 y=19 gap=8
+title font=t17 x=34 y=19 ix=7 iy=7 on=accent count=19
+```
+
+At most 10 lines a header (boxes, parts and the title).
 
 ## Questions, sliders, info pages (phase 3a): `[question]`, `[slider]`, `[info]`
 
 These use `text`, `box`, `frame` and `bar` as `[np]` does (no covers, badges or `text="..."`), plus
-`icon x y` (the question's icon). A text in the pixel font gives way to its `alt=` font when the pixel
+`icon x y` (the question's icon). `icon x y name=N color=` draws icon N instead, here and in `[np]`:
+`note`, `letter`, `queue`, `spectrum`, `clock`, `bt`, `speaker`, `headphones`, `pause`, `play`, `usb`,
+`moon`, `library`, `home` (Spine's view tabs and its idle strip). A text in the pixel font gives way to its `alt=` font when the pixel
 font lacks a letter; with `wide=alt`, also when the line is too wide (Retro's questions). Without it a
 line too wide is cut, in its own font.
 

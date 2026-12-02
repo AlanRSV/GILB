@@ -42,6 +42,12 @@ static const char *const k_kinds[] = { "", "text", "cover", "box", "frame", "bar
 static const uint8_t k_need[] = { 0, 3, 3, 4, 4, 4, 2, 2, 3, 3, 2, 4, 1, 0, 0, 2 };   /* its numbers */
 static const char *const k_screens[] = { "", "[question]", "[slider]", "[info]", "[lyrics]", "[next]", "[spectrum]",
                                          "[eq]", "[rename]", "[idle]" };   /* (LS_*) */
+/* icon name=: the icons a layout may name (an [np] view's tabs, the idle screen's strip) */
+static const char *const k_icon_names[] = { "note", "letter", "queue", "spectrum", "clock", "bt", "speaker",
+                                            "headphones", "pause", "play", "usb", "moon", "library", "home" };
+static const uint8_t k_icon_ids[] = { ICON_NOTE, ICON_LETTER, ICON_QUEUE, ICON_SPECTRUM, ICON_CLOCK, ICON_BT,
+                                      ICON_SPEAKER, ICON_HEADPHONES, ICON_PAUSE, ICON_PLAY, ICON_USBC, ICON_MOON,
+                                      ICON_LIBRARY, ICON_HOME };
 static const char *const k_parts[] = { "battery", "percent", "clock", "volume", "output", "lock", "play" };
 static const char *const k_fields[] = { "", "title", "artist", "album", "year", "queue", "elapsed", "remaining",
                                         "total", "kbps", "facts", "next", "codec", "format", "progress", "volume",
@@ -99,6 +105,12 @@ static void parse_line(const char *p, int list)   /* list: 0 [np], 1 [list], 2 [
         p++;
     for (q = p; *q && *q != ' ' && *q != '\t'; q++)
         ;
+    if (list == 2 && q - p == 6 && !memcmp(p, "height", 6)) {   /* the header's height */
+        int h = atoi(q);
+
+        g_hdr_h = (uint8_t)(h < 20 ? 20 : h > 32 ? 32 : h);
+        return;
+    }
     if ((list & 1) && q - p == 3 && !memcmp(p, "row", 3)) {   /* a list row's height; [info]'s line pitch */
         int h = atoi(q);
 
@@ -110,8 +122,8 @@ static void parse_line(const char *p, int list)   /* list: 0 [np], 1 [list], 2 [
     }
     if ((k = pick(p, (int)(q - p), k_kinds, 16)) <= 0 ||
         (list == 3 ? (k > LK_BAR && k != LK_ICON) || k == LK_COVER || g_lscr_n >= LSCR_MAX :
-         list == 2 ? k < LK_PART || k > LK_TITLE || g_lhdr_n >= LHDR_MAX :
-         k >= LK_PART || (k >= LK_MARK ? !list : list && k != LK_BOX && k != LK_FRAME)) ||
+         list == 2 ? (k != LK_BOX && (k < LK_PART || k > LK_TITLE)) || g_lhdr_n >= LHDR_MAX :
+         k == LK_ICON ? list : k >= LK_PART || (k >= LK_MARK ? !list : list && k != LK_BOX && k != LK_FRAME)) ||
         (list == 1 ? g_lrow_n >= LROW_MAX : !list && g_lay_n >= LAY_MAX))
         return;                          /* (boxes and frames: [np]'s and [list]'s) */
     hdr = k == LK_PART || k == LK_TITLE;
@@ -229,6 +241,17 @@ static void parse_line(const char *p, int list)   /* list: 0 [np], 1 [list], 2 [
                 e.flags |= LG_ALT;
             else if (KEY("y") && hdr)
                 num[1] = atoi(v), nn = nn > 1 ? nn : 2;
+            else if (KEY("x") && hdr)    /* (title: its words' left; ix=, iy= its icon's place; count= the
+                                            list's place after it, that baseline) */
+                num[0] = atoi(v), nn = nn > 0 ? nn : 1;
+            else if ((KEY("ix") || KEY("iy")) && hdr)
+                *(KEY("ix") ? &e.w : &e.h) = (int16_t)atoi(v);
+            else if (KEY("count") && hdr)
+                e.field = (uint8_t)atoi(v);
+            else if (KEY("toast") && hdr)    /* (title: toasts take the header, in a cell this wide) */
+                e.a = (uint8_t)atoi(v);
+            else if (KEY("name") && k == LK_ICON && (i = pick(v, vn, k_icon_names, 14)) >= 0)
+                e.a = (uint8_t)(k_icon_ids[i] + 1);   /* (icon: this one, not the screen's) */
             else if ((KEY("ticks") && VAL("1")) || (KEY("style") && VAL("steps")))
                 e.flags |= KEY("ticks") ? LG_TICKS : LG_STEPS;
             else if (KEY("gap") && hdr)
@@ -344,7 +367,7 @@ static int parse(src_t *s, int skip)
             else if (sec == 2)
                 g_lrow_n = 0, g_lrow_h = 21;
             else if (sec == 4)
-                g_lhdr_n = 0;
+                g_lhdr_n = 0, g_hdr_h = 20;
             had |= sec;
             continue;
         }
@@ -717,6 +740,7 @@ int lay_np(int mode)
         case LK_FRAME: ui_frame_rect(e->x, e->y, e->w, e->h, role(e->color, T->text)); break;
         case LK_BAR: if (!starting) draw_bar(e); break;
         case LK_BADGE: draw_badge(e); break;
+        case LK_ICON: if (e->a) ui_icon(e->a - 1, e->x, e->y, role(e->color, T->text_dim)); break;
         }
     }
     return 1;

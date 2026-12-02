@@ -160,7 +160,23 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   module from `drivers/fonts/icons_data.c` (no longer in ap.mk), `drivers/text_load.c` loads it after the
   fonts and sets `g_icons` (`drivers/icons.h`; NULL: icons not drawn; the simulator and host tests link
   icon_table). Core A: 8 GB 4276 B free (was 3328), 512 MB 4368; the CJK cache ~1.5 KB smaller. Test image
-  `build/test-8g-icons/` (72173A85...E524): **the user's 8 GB player, 2026-12-02: all icons fine.**
+  `build/test-8g-icons/` (72173A85...E524): **the user's 8 GB player, 2026-12-02: all icons fine.** (Committed 6db3cf5.)
+  **Step 2 done (simulator):** the test layout `build/spine-shots/Spine.txt` (`[np]`, `[list]`, `[idle]`,
+  `[lyrics]`, `[next]`, `[header]`); shots by the scratchpad's `spineshots.sh`. **Step 3 done in the
+  simulator (uncommitted, 2026-12-02):** `[header]` takes `height N` (20..32, `g_hdr_h` in ui/frame.c),
+  `box` lines, the title's `x=`/`ix=`/`iy=` and `count=` (the "3/17" from nav_tick, while a list
+  scrolls); part icons follow their baseline. `HOLD_Y`/`LIST_Y` follow the height; `BODY_Y` stays 20 and
+  nav_draw draws the header last, over the body. Lists and the album grid refit (`LIST_ROWS`, `GRID_H`).
+  Toasts sit in the taller header's middle (their Spine style is step 4). Built-in Modern unchanged.
+  Core A: 8 GB 3740 B free (-536), 512 MB 3832. docs/LAYOUTS.md updated. Not on a player yet.
+  **Step 4 done in the simulator (uncommitted, 2026-12-02):** the title's `toast=W` (frame.c draw_overlay:
+  the header becomes the toast, a cell in success/warn/danger with the icon, the words before ": " in
+  t17, the rest in b13); `icon x y name=` (14 names, layout.c k_icon_names; drawn in `[np]` by lay_np and
+  in screens by nav.c lay_screen_draw). Spine's view tabs are boxes and named icons in `[np]`, `[lyrics]`,
+  `[next]` (from y 26: the header's cell is above them); idle strip icons the same. Core A: **8 GB 3432 B
+  free (360 above the floor), 512 MB 3524**. Test image `build/test-8g-spine/HIFIEC90.IMG` (08311009...595d)
+  with `Spine.txt` in GILB/LAYOUTS: **the user's 8 GB player, 2026-12-02: steps 3 and 4 all work.** Ghost (step 5) needs room: candidates, toast/header drawing into
+  an overlay.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.

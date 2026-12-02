@@ -13,6 +13,8 @@
 #include "ui/layout.h"
 #include <stddef.h>
 
+uint8_t g_hdr_h = 20;                     /* (frame.h: the header's height, its layout's) */
+
 /* ---- drawing helpers ---------------------------------------------------------------------------- */
 
 static void icon_fn(const display_band_t *b)
@@ -200,19 +202,47 @@ static int draw_overlay(void)
 
     if (s_toast.on) {
         uint16_t c = s_toast.tone == TOAST_WARN ? t->warn : s_toast.tone == TOAST_DANGER ? t->danger : t->text;
-        int tx = 5;
+        int tx = 5, d = (HOLD_Y - 18) / 2;   /* (a taller header: the line in its middle) */
+
+        for (int i = 0; i < g_lhdr_n; i++) {
+            const lay_el_t *ti = &g_lhdr[i];
+
+            if (ti->kind == LK_TITLE && ti->a) {   /* toast=: a cell in the tone's colour with the icon, the
+                                                     words before ": " in the title's font and colour, the
+                                                     rest after them */
+                const char *s = s_toast.text, *r = strchr(s, ':');
+                char hb[64];
+                int n;
+
+                if (r && r[1] != ' ')
+                    r = NULL;
+                n = r ? (int)(r - s) : (int)strlen(s);
+                uint16_t k = s_toast.tone == TOAST_TEXT ? t->success : c;
+
+                memcpy(hb, s, (size_t)n);
+                hb[n] = 0;
+                ui_fill(0, 0, DISPLAY_W, HOLD_Y + 1, t->background);
+                ui_fill(0, 0, ti->a, HOLD_Y + 2, k);
+                ui_icon(s_toast.icon != NO_ICON ? s_toast.icon : ICON_CHECK, ti->w, ti->h, t->on_accent);
+                tx = ti->x + ui_text(lay_font(ti->font, ti->b, hb), ti->x, ti->y, DISPLAY_W - 8 - ti->x, 0, hb, k, 0,
+                                     HOLD_Y) + 8;
+                if (r)
+                    ui_text(&font_b13, tx, ti->y, DISPLAY_W - 8 - tx, 0, r + 2, t->text, 0, HOLD_Y);
+                return 1;
+            }
+        }
 
         ui_fill(0, 0, DISPLAY_W, HOLD_Y, t->header_bg);
         if (s_toast.icon != NO_ICON) {
-            ui_icon(s_toast.icon, 5, 4, s_toast.tone == TOAST_TEXT ? t->accent : c);
+            ui_icon(s_toast.icon, 5, 4 + d, s_toast.tone == TOAST_TEXT ? t->accent : c);
             tx = 22;
         }
-        ui_text(&font_b13, tx, 14, DISPLAY_W - tx - 8, 0, s_toast.text, c, 0, HOLD_Y - 1);
+        ui_text(&font_b13, tx, 14 + d, DISPLAY_W - tx - 8, 0, s_toast.text, c, 0, HOLD_Y - 1);
         return 1;
     }
     if (s_layer) {
         ui_fill(0, 0, DISPLAY_W, HOLD_Y, t->sel_bg);
-        ui_text(&font_s8, 5, 13, DISPLAY_W - 10, 1, s_layer, t->sel_text, 0, HOLD_Y - 1);
+        ui_text(&font_s8, 5, 13 + (HOLD_Y - 18) / 2, DISPLAY_W - 10, 1, s_layer, t->sel_text, 0, HOLD_Y - 1);
         return 1;
     }
     return 0;
@@ -316,7 +346,7 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
             d->x1 = 312;
             d->sig = h->batt | (uint32_t)h->charging << 8 | 1u << 16;
             if (draw)
-                battery(x, 5, h->batt, h->charging);
+                battery(x, e->y - 9, h->batt, h->charging);
             break;
         case HP_OUTPUT:
         case HP_LOCK:
@@ -326,7 +356,7 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
             d->x1 = (int16_t)(x + 11);
             d->sig = e->field == HP_LOCK ? 1u : h->out | 1u << 8;
             if (draw)
-                ui_icon(e->field == HP_LOCK ? ICON_LOCK : h->out, x, 4, e->field == HP_LOCK ? c :
+                ui_icon(e->field == HP_LOCK ? ICON_LOCK : h->out, x, e->y - 10, e->field == HP_LOCK ? c :
                         h->out != ICON_SPEAKER ? lay_color(e->color2, t->accent) : c);
             break;
         default:                           /* the words: the percentage, the clock, the volume, the elapsed time */
@@ -343,7 +373,7 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
                 d->x0 = (int16_t)x;
                 d->sig = hs(h->play, h->elapsed);
                 if (draw)
-                    ui_icon(h->play == 1 ? ICON_PLAY : ICON_PAUSE, x, 4, c);
+                    ui_icon(h->play == 1 ? ICON_PLAY : ICON_PAUSE, x, e->y - 10, c);
             }
             break;
         }
@@ -351,7 +381,8 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
     x -= 6;                                /* the title's right edge */
     f[FD_TITLE].x0 = 0;
     f[FD_TITLE].x1 = (int16_t)x;
-    f[FD_TITLE].sig = hs(h->icon | (uint32_t)h->np << 8 | (uint32_t)h->mode_icon << 16 | (uint32_t)x << 24, h->title);
+    f[FD_TITLE].sig = hs(hs(h->icon | (uint32_t)h->np << 8 | (uint32_t)h->mode_icon << 16 | (uint32_t)x << 24, h->title),
+                         ti->field ? h->count : "");
     if (rnp)
         f[FD_TITLE].sig = hs(f[FD_TITLE].sig ^ h->play, h->vol);
     if (!draw)
@@ -371,19 +402,29 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
         ui_text(lay_font(ti->font, ti->b, v), 22, ti->y, x - 22, 0, v, lay_color(ti->color, t->text), HY0, HY1);
         return;
     }
-    if (h->np) {
-        ui_icon(ICON_NOTE, 5, 4, lay_color(ti->color2, t->text_dim));
-        tx = 22 + ui_text(lay_font(ti->font, ti->b, h->title), 22, ti->y, x - 22, 0, h->title, lay_color(ti->color, t->text),
-                          HY0, HY1) + 6;
-        if (h->mode_icon != NO_ICON)
-            ui_icon(h->mode_icon, tx, 4, t->accent);
-        return;
+    {
+        int ix = ti->x ? ti->w : 5, iy = ti->x ? ti->h : 4, t0 = ti->x ? ti->x : 22;   /* (x=: its own place) */
+
+        if (h->np) {
+            ui_icon(ICON_NOTE, ix, iy, lay_color(ti->color2, t->text_dim));
+            tx = t0 + ui_text(lay_font(ti->font, ti->b, h->title), t0, ti->y, x - t0, 0, h->title,
+                              lay_color(ti->color, t->text), HY0, HY1) + 6;
+            if (h->mode_icon != NO_ICON)
+                ui_icon(h->mode_icon, tx, iy, t->accent);
+            return;
+        }
+        if (h->icon != NO_ICON) {
+            ui_icon(h->icon, ix, iy, lay_color(ti->color2, t->text_dim));
+            tx = t0;
+        } else if (ti->x)
+            tx = t0;
+        w = ti->field && h->count[0] ? text_width(&font_s8, h->count, -1) + 6 : 0;   /* (count=: a list's place,
+                                                                                   its baseline; room kept for it) */
+        tx += ui_text(lay_font(ti->font, ti->b, h->title), tx, ti->y, x - tx - w, 0, h->title,
+                      lay_color(ti->color, t->text), HY0, HY1) + 6;
+        if (w)
+            ui_text(&font_s8, tx, ti->field, x - tx, 0, h->count, t->text_dim, HY0, HY1);
     }
-    if (h->icon != NO_ICON) {
-        ui_icon(h->icon, 5, 4, lay_color(ti->color2, t->text_dim));
-        tx = 22;
-    }
-    ui_text(lay_font(ti->font, ti->b, h->title), tx, ti->y, x - tx, 0, h->title, lay_color(ti->color, t->text), HY0, HY1);
 }
 
 void frame_status(const hdr_t *h)
@@ -420,10 +461,13 @@ void frame_draw(void)
     if (draw_overlay())
         return;
     ui_fill(0, HDR_Y, DISPLAY_W, HOLD_Y, t->header_bg);
+    for (int i = 0; i < g_lhdr_n; i++)     /* (its layout's boxes: a cell, a band, a rule) */
+        if (g_lhdr[i].kind == LK_BOX)
+            ui_fill(g_lhdr[i].x, g_lhdr[i].y, g_lhdr[i].w, g_lhdr[i].h, lay_color(g_lhdr[i].color, t->divider));
     hdr_pass(&s_h, f, 1);
 }
 
 void frame_invalidate(void)
 {
-    ui_invalidate(0, 0, DISPLAY_W - 1, BODY_Y - 1);
+    ui_invalidate(0, 0, DISPLAY_W - 1, HOLD_Y + 1);
 }
