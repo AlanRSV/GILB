@@ -125,6 +125,14 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   RAM -4 B. Simulator photos `build/grad-shots/` (Aurora test theme: Home, Folders, Now Playing,
   Lyrics, Up Next, Spectrum; Classic unchanged). GILB's Land (uncommitted): Colours › All 25 ›
   Gradients, preview, lint, `test/gradients.test.js` (61 tests). Test image build/test-8g-grad (282B9D86...0AEA).
+- **Selected row styles (gradient batch C, 2026-12-01):** theme keys `sel_bg2` (the row fades
+  sel_bg to it; alone it means gradient), `sel_style=flat|gradient|outline` (outline: a 1-px frame in
+  sel_bg) and `sel_line` (1 px along the row's top), grad bits 2..4; `ui/frame.c` `ui_sel`, used by
+  `draw_row` (every list) and the album grid's cell. +184 B (8 GB 3728 B free, 512 MB 3800), RAM -4 B.
+  Simulator photos `build/grad-shots/sel_*`. GILB's Land: Colours › All 25 › Selected row (Flat /
+  Gradient / Outline, the bottom colour, the highlight line), preview, lint; the colour spots skip the
+  extras (they crashed on a gradient's foot colour). 62 tests. Tested on the user's 8 GB player
+  (build/test-8g-rows, 7F566EDA...393A): looks good. Not in a release yet.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.

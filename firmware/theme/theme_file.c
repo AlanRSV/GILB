@@ -176,14 +176,29 @@ static int apply_kv(theme_t *t, const char *k, int klen,
     MATCH_INT(radius)
     MATCH_INT(font_id)
 
-    /* the gradients' second colours: each also turns its gradient on (theme.h) */
-    if (key_eq(k, klen, "background2") || key_eq(k, klen, "header_bg2")) {
-        int hdr = k[0] == 'h';
+    /* the gradients' second colours and the cursor row's style: each colour also turns its part on (theme.h) */
+    {
+        static const char *const keys[] = { "background2", "header_bg2", "sel_bg2", "sel_line" };
 
-        if (parse_color(v, vlen, &num) != 0)
+        for (int i = 0; i < 4; i++)
+            if (key_eq(k, klen, keys[i])) {
+                if (parse_color(v, vlen, &num) != 0)
+                    return 0;
+                (&t->background2)[i] = (uint16_t)num;
+                t->grad = (uint8_t)((t->grad | (1u << (i + (i > 2)))) & (i == 2 ? ~8u : 0xFFu));
+                return 1;
+            }
+    }
+    if (key_eq(k, klen, "sel_style")) {      /* flat, gradient or outline (sel_bg2 is gradient's foot) */
+        unsigned g = t->grad & ~12u;
+
+        if (key_eq(v, vlen, "gradient"))
+            g |= 4u;
+        else if (key_eq(v, vlen, "outline"))
+            g |= 8u;
+        else if (!key_eq(v, vlen, "flat"))
             return 0;
-        *(hdr ? &t->header_bg2 : &t->background2) = (uint16_t)num;
-        t->grad |= (uint8_t)(hdr ? 2 : 1);
+        t->grad = (uint8_t)g;
         return 1;
     }
 

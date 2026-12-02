@@ -479,7 +479,7 @@ static void draw_row(int s, int y, int sel)
         switch (e->kind) {
         case LK_SELECT:
             if (sel)
-                ui_fill(x, y + e->y, e->w, e->h, lay_color(e->color, t->sel_bg));
+                ui_sel(x, y + e->y, e->w, e->h, lay_color(e->color, t->sel_bg));
             break;
         case LK_BOX:
             ui_fill(x, y + e->y, e->w, e->h, lay_color(e->color, t->divider));
@@ -660,7 +660,7 @@ OVL_TEXT(viz) void nav_grid_draw(void)
         const fs_ref_t *cv = &g_grid_cover[(e->top + s) & 3];
 
         if (sel)
-            ui_fill(x + 2, y + 1, GRID_CW - 4, GRID_CH - 2, t->sel_bg);
+            ui_sel(x + 2, y + 1, GRID_CW - 4, GRID_CH - 2, t->sel_bg);
         if (cv->size == 56u * 56u * 2u && g_grid_index[(e->top + s) & 3] == e->top + s) {
             if (r && sel)                      /* (Retro: a tinted cover's frame on the cursor's cell) */
                 ui_frame_rect(x + 6, y + 6, 60, 60, t->sel_text);

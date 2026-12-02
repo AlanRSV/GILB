@@ -69,6 +69,11 @@ typedef struct theme
      * the header from header_bg to header_bg2 (bit 1). Without them both are flat, as before. */
     uint16_t background2;
     uint16_t header_bg2;
+    /* The cursor's row (sel_style=flat | gradient | outline; sel_bg2= also means gradient): grad bit 2 fades
+     * sel_bg to sel_bg2 down the row, bit 3 draws it as a 1-px frame instead, bit 4 adds sel_line along its
+     * top edge (ui/frame.c ui_sel). */
+    uint16_t sel_bg2;
+    uint16_t sel_line;
     uint8_t  grad;
 
     /* Layout metrics (px). Kept for the file format; the new UI's geometry

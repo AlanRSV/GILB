@@ -70,6 +70,22 @@ void ui_fill(int x, int y, int w, int h, uint16_t c)
         display_fill_rect(x, y, x + w - 1, y + h - 1, c);
 }
 
+/* The cursor's row (or cell) in c, in the theme's style: flat, faded to sel_bg2 down its height, or a frame;
+ * then sel_line along its top (theme.h grad bits 2..4). */
+void ui_sel(int x, int y, int w, int h, uint16_t c)
+{
+    const theme_t *t = T;
+
+    if (t->grad & 8)
+        ui_frame_rect(x, y, w, h, c);
+    else if (t->grad & 4)
+        display_fill_grad(x, y, x + w - 1, y + h - 1, c, t->sel_bg2, y, y + h - 1);
+    else
+        ui_fill(x, y, w, h, c);
+    if (t->grad & 16)
+        ui_fill(x, y, w, 1, t->sel_line);
+}
+
 void ui_frame_rect(int x, int y, int w, int h, uint16_t c)
 {
     ui_fill(x, y, w, 1, c);
