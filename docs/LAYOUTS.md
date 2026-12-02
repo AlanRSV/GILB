@@ -195,6 +195,25 @@ earphones hold the window the EQ editor draws Modern's built-in (`k_leq` in `ui/
 section could not be read then, and it is drawn from Now Playing's cover and badges, which the shared
 drawer does not have (main memory has no room for them).
 
+## The idle screen: `[idle]`
+
+The clock face shown while nothing plays (at start-up, when the screen wakes, on BACK from Home; any key
+opens Home; Settings › Display › Idle screen turns it off). Its section is a screen section like the
+others (text, box, frame, bar, icon), drawn over the **whole screen** (no header), y from the top:
+
+| field | shows |
+| --- | --- |
+| `clock` | the time, as the header's (12- or 24-hour) |
+| `date` | "Tuesday 2 December" |
+| `battery` | the battery's percent ("87%"); a `bar kind=level` shows the level, 0 to 100 |
+| `song` | the last song this session, "title · artist" (empty before one has played) |
+| `title`, `artist` | the same song's, apart |
+
+The `icon` is a note while there is a last song. Behind it all: the theme's background (its gradient too),
+or the bundle's photo, `GILB/PHOTOS/<the theme's name>.RGB`: 320 x 170 RGB565 little-endian, rows top down,
+no header (the boot splash's format), already faded; GILB's Land makes it. `ui/idle.c` (the viz overlay)
+draws it, the photo read from the file as each band is drawn.
+
 ## On the player
 
 - The parser, Now Playing's drawing and the built-in layouts are their own overlay, `lay`

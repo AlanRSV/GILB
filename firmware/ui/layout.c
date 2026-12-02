@@ -41,13 +41,13 @@ static const char *const k_kinds[] = { "", "text", "cover", "box", "frame", "bar
                                        "icon" };
 static const uint8_t k_need[] = { 0, 3, 3, 4, 4, 4, 2, 2, 3, 3, 2, 4, 1, 0, 0, 2 };   /* its numbers */
 static const char *const k_screens[] = { "", "[question]", "[slider]", "[info]", "[lyrics]", "[next]", "[spectrum]",
-                                         "[eq]", "[rename]" };   /* (LS_*) */
+                                         "[eq]", "[rename]", "[idle]" };   /* (LS_*) */
 static const char *const k_parts[] = { "battery", "percent", "clock", "volume", "output", "lock", "play" };
 static const char *const k_fields[] = { "", "title", "artist", "album", "year", "queue", "elapsed", "remaining",
                                         "total", "kbps", "facts", "next", "codec", "format", "progress", "volume",
                                         "line1", "line2", "label", "value", "min", "max", "note", "restore", "level",
                                         "song", "lyric", "nolyrics", "audio", "mode", "upnext", "upnum", "endqueue",
-                                        "spectrum", "eq", "band", "entry", "letter", "hint" };
+                                        "spectrum", "eq", "band", "entry", "letter", "hint", "clock", "date", "battery" };
 #define NFIELDS ((int)(sizeof k_fields / sizeof k_fields[0]))
 static const char *const k_fonts[] = { "s8", "b13", "m13", "t17", "d28", "px" };
 static const font_t *const k_font[] = { &font_s8, &font_b13, &font_m13, &font_t17, &font_d28, &font_px };

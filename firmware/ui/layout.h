@@ -33,7 +33,8 @@ enum { LK_NONE, LK_TEXT, LK_COVER, LK_BOX, LK_FRAME, LK_BAR, LK_BADGE,
        LK_ICON };                                                      /* the screen's icon ([question]) */
 
 /* the other screens (phase 3), one parsed at a time into g_lscr */
-enum { LS_NONE, LS_QUESTION, LS_SLIDER, LS_INFO, LS_LYRICS, LS_NEXT, LS_SPECTRUM, LS_EQ, LS_RENAME };
+enum { LS_NONE, LS_QUESTION, LS_SLIDER, LS_INFO, LS_LYRICS, LS_NEXT, LS_SPECTRUM, LS_EQ, LS_RENAME,
+       LS_IDLE };                        /* (the idle screen: ui/idle.c) */
 
 /* the header's parts (LK_PART field), packed from the right in their lines' order */
 enum { HP_BATTERY, HP_PERCENT, HP_CLOCK, HP_VOLUME, HP_OUTPUT, HP_LOCK, HP_PLAY };
@@ -47,7 +48,8 @@ enum { LF_WORDS, LF_TITLE, LF_ARTIST, LF_ALBUM, LF_YEAR, LF_QUEUE, LF_ELAPSED, L
                                           * unlit segments' colour, e.b its background's) */
        LF_EQ,                            /* (a bar: the EQ editor's ten bands, drawn by ui/eq_page.c;
                                           * e.a its labels' baseline, >= 170: none) */
-       LF_BAND, LF_ENTRY, LF_LETTER, LF_HINT };
+       LF_BAND, LF_ENTRY, LF_LETTER, LF_HINT,
+       LF_CLOCK, LF_DATE, LF_BATTERY };   /* (the idle screen's: ui/idle.c) */
 
 /* fonts (lay_el_t.font) */
 enum { LFN_S8, LFN_B13, LFN_M13, LFN_T17, LFN_D28, LFN_PX };

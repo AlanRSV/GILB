@@ -168,6 +168,7 @@ SECTIONS
             KEEP(*(.ovl_hdr.viz))
             *(.ovl.viz.*)
             *spectrum.o(.text* .rodata*)
+            *idle.o(.text* .rodata*)            /* the idle screen (ui/idle.c) */
             *themes_builtin.o(.text* .rodata*)   /* the themes (theme/theme_store.c): main memory keeps the current one */
             *theme_store.o(.text* .rodata*)
             *theme_file.o(.text* .rodata*)

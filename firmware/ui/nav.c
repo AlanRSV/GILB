@@ -23,6 +23,7 @@
 #include "services/log.h"
 #include "services/power.h"
 #include "services/screenshot.h"
+#include "services/wallclock.h"
 #include "player.h"
 #include "services/ovl.h"              /* OVL_TEXT: functions in overlays */
 #include "ui/layout.h"
@@ -730,6 +731,13 @@ void nav_draw(void)
     const page_t *p = nav_top();
 
     display_clear(T->background);
+    if (g_idle) {                         /* the whole screen, in the theme's background (its gradient too) */
+        ui_fill(0, 0, DISPLAY_W, DISPLAY_H, T->background);
+        if (ap_idle_draw())
+            return;
+        g_idle = 0;                       /* (the overlay can't be had now: the page instead) */
+        display_clear(T->background);
+    }
     frame_draw();
     if (!p)
         return;
@@ -849,6 +857,30 @@ static int go_np(void)
     return 1;
 }
 
+/* The idle screen (ui/idle.c; Settings > Display > Idle screen): drawn instead of the page while on, any
+ * key back to the page. On only while nothing plays. */
+uint8_t g_idle;
+
+void nav_idle(int on)
+{
+    g_idle = (uint8_t)(on && g_cfg.idle && player_get_state() != PLAYER_PLAYING);
+    ui_invalidate_all();
+}
+
+/* The screen turned on (startup/ap_ui.c ap_screen): playing, Now Playing; else the idle screen. */
+void nav_wake(void)
+{
+    if (!g_cfg.idle)
+        return;
+    if (player_get_state() == PLAYER_PLAYING) {
+        g_idle = 0;
+        if (nav_top() != &pg_np)
+            go_np();
+    } else {
+        nav_idle(1);
+    }
+}
+
 static void toggle_np(void)
 {
     if (nav_top() == &pg_np) {
@@ -965,6 +997,13 @@ void nav_key(const input_event_t *ev)
         }
         return;
     }
+    if (g_idle) {                         /* any key opens the page under it (Home), on its release */
+        if (ev->gesture == IG_TAP || ev->gesture == IG_HOLD) {
+            nav_idle(0);
+            nav_home();                   /* (the main menu, as the user asked: not the page it hid) */
+        }
+        return;
+    }
     if (ev->gesture == IG_DOWN) {
         frame_press(ev->key);             /* (key->px is marked by what the key does, below: one line a key) */
     } else if (ev->gesture == IG_TAP || ev->gesture == IG_RELEASE) {
@@ -976,6 +1015,10 @@ void nav_key(const input_event_t *ev)
         return;
     }
     d = lookup(nav_top(), ev);
+    if (!d && ev->key == KEY_BACK && ev->gesture == IG_TAP && nav_depth() == 1) {
+        nav_idle(1);                      /* BACK on Home: the idle screen (when on, and nothing plays) */
+        return;
+    }
     if (!d || d->act == A_NONE)
         return;
     seq = ui_inval_seq;
@@ -1011,6 +1054,17 @@ void nav_tick(void)
     if (s_layer_at && now - s_layer_at >= 2000u) {
         s_layer_at = 0;
         frame_layer(NULL);
+    }
+    if (g_idle) {                         /* the idle screen: again when the minute or the battery changes */
+        static uint32_t s_was;
+        uint32_t s = 0, k;
+
+        (void)wallclock_now(&s);
+        k = s / 60u << 7 | power_battery()->pct10 / 10u;
+        if (k != s_was) {
+            s_was = k;
+            ui_invalidate_all();
+        }
     }
     if (s_shot && !s_layer_at && !ui_is_dirty()) {
         int r = screenshot_save();

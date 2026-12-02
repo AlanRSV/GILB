@@ -57,6 +57,7 @@ void rg_read(const fs_ref_t *ref, int kind, int32_t g[2]);
  * ap_npx_tick: the Lyrics view's tick when the overlay is in the window (never loads it). */
 void ap_npx_next(void);
 int ap_npx_draw(void);
+int ap_idle_draw(void);               /* the idle screen (ui/idle.c): 1 when drawn */
 void ap_npx_tick(void);
 void ap_npx_splash(void);              /* (loads the overlay: at boot, before anything else needs it) */
 int ap_gilb_move(int vol);             /* RECHORD/ -> GILB/ on volume vol (services/gilb_move.c, the viz overlay) */

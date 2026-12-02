@@ -128,6 +128,9 @@ extern const input_event_t *g_ev;         /* the event being handled */
 
 /* ---- shared ---- */
 extern int g_locked;
+extern uint8_t g_idle;                     /* the idle screen is up (ui/idle.c) */
+void nav_idle(int on);                     /* on: the idle screen, when Settings has it and nothing plays; off: the page */
+void nav_wake(void);                       /* the screen on: Now Playing while playing, else the idle screen */
 void nav_toast(int icon, int tone, const char *fmt, ...);
 void nav_header(hdr_t *h);                /* the services' state into the header (screens.c) */
 extern const page_t pg_np, pg_home, pg_opts, pg_dac, pg_vols;   /* (pg_dac: the usbdac overlay's; see g_dac_page) */

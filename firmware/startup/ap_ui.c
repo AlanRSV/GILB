@@ -1342,8 +1342,10 @@ static uint8_t s_queue_due;
 void ap_screen(int on)
 {
     power_screen(on);
-    if (on)
+    if (on) {
         ui_invalidate_all();
+        nav_wake();                      /* (Now Playing while playing, else the idle screen) */
+    }
     else if (player_get_state() == PLAYER_PLAYING) {
         config_save_idle();              /* config_poll() holds it while playing */
         s_queue_due = 1;
@@ -1490,6 +1492,8 @@ void ap_ui_loop(void)
         nav_push(&pg_vols, 0);           /* straight into the folder you were in (it reopens there) */
         log_printf("ui: resumed in %s", g_cfg.browse);
     }
+    nav_idle(1);                         /* the idle screen while nothing plays, a resumed folder under it too
+                                            (the user's choice, 2026-12-01; Folders still opens where you were) */
     {   /* the USB block as the ROM left it, before the park (USB DAC audit D6, SoC report 6.1) */
         uint32_t r[10];
 

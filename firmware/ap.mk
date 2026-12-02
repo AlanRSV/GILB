@@ -117,6 +117,7 @@ AP_SERVICE_SRCS := \
   firmware/services/lyrics.c \
   firmware/ui/np_extra.c \
   firmware/ui/spectrum.c \
+  firmware/ui/idle.c \
   firmware/audio/rg_read.c \
   firmware/services/tags_rg.c \
   firmware/drivers/rtc_pcf8563.c \

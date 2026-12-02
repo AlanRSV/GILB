@@ -94,7 +94,15 @@ OVL_RODATA(layb) const char k_lay_modern[] =
     "text 210 120 28 field=letter at=2 font=m13 align=c color=text_dim\n"
     "text 242 120 28 field=letter at=3 font=m13 align=c color=text_dim\n"
     "text 274 120 28 field=letter at=4 font=m13 align=c color=text_dim\n"
-    "text 0 150 320 field=hint font=s8 align=c color=text_dim\n";
+    "text 0 150 320 field=hint font=s8 align=c color=text_dim\n"
+    "[idle]\n"
+    "bar 284 6 24 11 kind=level style=outline track=text_dim\n"
+    "box 308 9 2 5 color=text_dim\n"
+    "text 214 16 68 field=battery font=s8 align=r color=text_dim\n"
+    "text 0 96 320 field=clock font=d28 align=c\n"
+    "text 0 120 320 field=date font=b13 align=c color=text_dim\n"
+    "icon 10 149\n"
+    "text 28 161 284 field=song font=b13 color=text_dim\n";
 
 OVL_RODATA(layb) const char k_lay_retro[] =
     "[np]\n"
@@ -183,4 +191,13 @@ OVL_RODATA(layb) const char k_lay_retro[] =
     "text 210 120 28 field=letter at=2 font=px alt=m13 align=c color=text\n"
     "text 242 120 28 field=letter at=3 font=px alt=m13 align=c color=text\n"
     "text 274 120 28 field=letter at=4 font=px alt=m13 align=c color=text\n"
-    "text 0 150 320 field=hint font=s8 align=c color=text\n";
+    "text 0 150 320 field=hint font=s8 align=c color=text\n"
+    "[idle]\n"
+    "frame 3 3 314 164 color=text\n"
+    "bar 282 8 26 11 kind=level style=outline color=text track=text\n"
+    "box 308 11 2 5 color=text\n"
+    "text 200 18 80 field=battery font=px align=r\n"
+    "text 0 96 320 field=clock font=d28 align=c\n"
+    "text 0 122 320 field=date font=px alt=b13 align=c\n"
+    "icon 10 147\n"
+    "text 28 160 284 field=song font=px alt=b13\n";

@@ -456,7 +456,7 @@ void npx_splash(void);
 static const npx_api_t k_npx OVL_API(npx) = { npx_draw, npx_tick, npx_splash, rg_read, npx_queue };
 OVL_HEADER(npx, OVL_NPX, &k_npx);
 
-void viz_draw(void), viz_tick(void), nav_grid_draw(void);
+void viz_draw(void), viz_tick(void), nav_grid_draw(void), idle_draw(void);
 typedef struct {
     void (*draw)(void); void (*tick)(void); void (*grid)(void);
     int (*theme_scan)(int retro, char (*names)[THEME_NAME_MAX], int max);    /* theme/theme_store.c */
@@ -465,12 +465,13 @@ typedef struct {
     int (*cpuclk_log)(void);                                      /* services/cpuclk.c: the self-test's log */
     void (*sd_test)(void);                                        /* services/sd_selftest.c */
     void (*clock)(void);                                          /* services/clock_set.c: the time of day */
+    void (*idle)(void);                                           /* ui/idle.c: the idle screen */
 } viz_api_t;
 int gilb_move(int vol), cpuclk_log_selftest(void);
 void sd_selftest(void);
 static const viz_api_t k_viz OVL_API(viz) = { viz_draw, viz_tick, nav_grid_draw, theme_store_scan, theme_store_load,
                                               gilb_move, cpuclk_log_selftest,
-                                              sd_selftest, npx_clock };
+                                              sd_selftest, npx_clock, idle_draw };
 
 /* Settings > Developer > SD card test: here rather than with the other tests (the dev overlay is full);
  * it runs to its end inside the call, as they do. */
@@ -649,6 +650,19 @@ void audio_rg_read(const fs_ref_t *ref, int kind, int32_t g[2])
 {
     if (npx_ok())
         GATE_V(ovl_get, OVL_NPX, npx_api_t, rg(ref, kind, g));
+}
+
+/* The idle screen (ui/idle.c, the viz overlay; its [idle] section parsed first: lay shares the window):
+ * 1 when drawn, 0 when the window can't be had (USB-C earphones streaming): Home shows instead. */
+int ap_idle_draw(void)
+{
+    int n;
+
+    if (!npx_ok())
+        return 0;
+    lay_screen_els(LS_IDLE, &n);
+    GATE_V(ovl_get, OVL_VIZ, viz_api_t, idle());
+    return ovl_current() == OVL_VIZ;
 }
 
 /* The time of day: the clock chip, or Echo Library's TIME.TXT (services/clock_set.c, in the viz overlay:

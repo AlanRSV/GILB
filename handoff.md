@@ -133,6 +133,19 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   Gradient / Outline, the bottom colour, the highlight line), preview, lint; the colour spots skip the
   extras (they crashed on a gradient's foot colour). 62 tests. Tested on the user's 8 GB player
   (build/test-8g-rows, 7F566EDA...393A): looks good. Not in a release yet.
+- **Idle screen, steps 1-3 (2026-12-01; the user's design; steps 1-2 tested on the user's 8 GB player, not in a release):** a clock face while nothing plays (paused
+  counts): at start-up (also over a resumed folder: the user's choice; Folders still opens there), on waking the screen (playing: straight to
+  Now Playing), and on BACK at Home; any key opens Home. Settings > Display > Idle screen (On by default,
+  `idle=` in GILB.CFG). Drawn from a layout section `[idle]` (fields clock, date, battery, song; LS_IDLE,
+  LF_CLOCK/DATE/BATTERY) by `ui/idle.c` in the viz overlay (`ap_idle_draw`); `ui/nav.c` `g_idle`,
+  `nav_idle`, `nav_wake`; built-ins for Modern and Retro in `ui/layout_text.c`. Core A: 8 GB 3332 B free
+  (was 3728, -396), 512 MB 3416; RAM -4 B. Simulator photos `build/grad-shots/i*, j*, r1*`. **Step 2 done
+  in the simulator:** the bundle's photo `GILB/PHOTOS/<the current theme's name>.RGB` (320 x 170 RGB565 LE,
+  SPLASH.RGB's format, faded on the PC) drawn behind it by `ui/idle.c` `photo_band` (reopened per band,
+  only the band's columns); Retro's built-in [idle] has a frame instead of its panel so a photo shows.
+  Core A unchanged (all in viz). Test image `build/test-8g-idle/` (HIFIEC90.IMG SHA-256 D10E290D...515C, and
+  GILB/PHOTOS/Aurora.RGB for the Aurora test theme). Next: GILB's Land (Idle preview, [idle] editing,
+  photo picker with crop and fade, Save writes the photo), then gallery photos.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.
