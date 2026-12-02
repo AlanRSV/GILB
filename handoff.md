@@ -500,6 +500,16 @@ Shipped since (in v2026.12.01 or v2026.12.02, newest first), details in the bull
 
 Still open:
 
+- **Nya's 512 MB reports (#bug-reports, 2026-12-02, ECHOLOG_8/9), fixed in the simulator, not in an image yet:**
+  (1) the cable question opened under the idle screen and the first key closed both (`ui/nav.c`: nav_push
+  clears g_idle; nav_wake leaves a question, USB disk and USB DAC up; `build/cable-idle/`); (2) the spectrum
+  lagged: Spine's 26 px header moved the built-in box to rows 34..139, into Now Playing's band (BAND_Y 138),
+  so every frame loaded lay then viz (3-38 ms each; `ui/spectrum.c` ends the box at row 137, band redraws
+  197 -> 12 in 8 s, `build/spectrum-band/`); (3) the idle photo didn't show on her player (works in both
+  simulators, `build/idle-photo/`): `ui/idle.c` now logs `idle: photo <path>, <size> B` / `idle: no photo`
+  when it changes; asked Nya for GILB/PHOTOS's files and sizes, her theme, PC or phone. Open: the idle
+  screen's BT and volume icons only show status (any key opens Home: the user's call). 8 GB 3836 B free, RAM
+  560; 512 MB 3928, RAM 596; viz 13456 of 14336.
 - **512 MB board, the new look on a real player:** only checked in the simulator; waiting on testers
   (#512mb-builds post asks them).
 - **Layout picker:** while a bundle's own layout is shown, Settings › Display › Layout still marks the

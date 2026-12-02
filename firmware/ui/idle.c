@@ -12,6 +12,7 @@
 
 #include "drivers/display.h"
 #include "services/fs.h"
+#include "services/log.h"
 #include "services/power.h"
 #include "services/wallclock.h"
 #include "theme/theme.h"
@@ -119,13 +120,23 @@ void idle_draw(void)
                     t->text, DISPLAY_H - 1 };
     char path[64];
     fs_file_t *f;
+    long size = -1;
+    static long s_logged = -2;            /* (what the log said last: a line only when it changes) */
 
     photo_path(path, sizeof path);
     if ((f = fs_open_read(path))) {       /* (the band op stays queued until the flush: ui/nav.c draws
                                              nothing else after the idle screen, so this overlay stays in) */
-        if (fs_file_size(f) == (long)SPLASH_BYTES)
+        size = fs_file_size(f);
+        if (size == (long)SPLASH_BYTES)
             display_custom(0, 0, DISPLAY_W - 1, DISPLAY_H - 1, photo_band, 0, 1);
         fs_close(f);
+    }
+    if (size != s_logged) {               /* (Nya's 512 MB player, 2026-12-02: no photo, and no way to tell why) */
+        s_logged = size;
+        if (size < 0)
+            log_printf("idle: no photo %s", path);
+        else
+            log_printf("idle: photo %s, %ld B%s", path, size, size == (long)SPLASH_BYTES ? "" : " (not 108800: not shown)");
     }
     lay_screen_draw(LS_IDLE, &x, 0);
     {                                     /* its seven-segment texts (Ghost's clock), the unlit ones in surface */

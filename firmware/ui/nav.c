@@ -92,6 +92,7 @@ void nav_push(const page_t *p, int arg)
     s_nav[s_n].cur = s_nav[s_n].top = 0;
     s_nav[s_n].arg = (int16_t)arg;
     s_n++;
+    g_idle = 0;                           /* (a page opened over the idle screen shows: the cable question, Nya 2026-12-02) */
     log_printf("ui: open %s", p->name);
     entered(1);
 }
@@ -879,8 +880,11 @@ void nav_idle(int on)
 /* The screen turned on (startup/ap_ui.c ap_screen): playing, Now Playing; else the idle screen. */
 void nav_wake(void)
 {
-    if (!g_cfg.idle)
-        return;
+    extern const page_t pg_usbdisk;
+    const page_t *p = nav_top();
+
+    if (!g_cfg.idle || (p && (p->kind == PK_QUESTION || p == g_dac_page || p == &pg_usbdisk)))
+        return;                           /* (the cable question and the USB screens stay up) */
     if (player_get_state() == PLAYER_PLAYING) {
         g_idle = 0;
         if (nav_top() != &pg_np)

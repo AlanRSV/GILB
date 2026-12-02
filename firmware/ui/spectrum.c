@@ -26,12 +26,17 @@
  * before this overlay took the window (startup/ap_ovl.c ap_npx_draw). The bars stand on Y1; a bar and
  * its gap: BAR_P, the gap 2 px. */
 static const lay_el_t *s_e;
+/* The box ends above Now Playing's band (rows BAND_Y.., ui/screens.c: progress, volume, seek): a frame
+ * that touched the band's rows made np_draw load the lay overlay to draw it, then viz again, every tick
+ * (Nya's 512 MB log, 2026-12-02: Spine's 26 px header moved the built-in box to rows 34..139; 41-111 ms
+ * frames, the loads 3-38 ms each while the music read the card). */
+#define BAND_Y 138
 #define X0    s_e->x
 #define Y0    s_e->y
-#define Y1    (s_e->y + s_e->h - 1)
+#define Y1    (s_e->y + s_e->h - 1 >= BAND_Y && s_e->y < BAND_Y - 16 ? BAND_Y - 1 : s_e->y + s_e->h - 1)
 #define BAR_P (s_e->w / NBAR > 2 ? s_e->w / NBAR : 2)
 #define BAR_W (BAR_P - 2)
-#define BAR_H (s_e->h - 4)             /* the tallest bar, its cap above it */
+#define BAR_H (Y1 - Y0 + 1 - 4)        /* the tallest bar, its cap above it */
 
 /* sin(2 pi i / 256), i = 0..64, Q15 */
 static const int16_t k_sin[65] = {
@@ -154,20 +159,21 @@ static void band(const display_band_t *d)
     const theme_t *t = T;
     uint16_t back = lay_color(s_e->b, t->background), lit = lay_color(s_e->color, t->accent),
              peak = lay_color(s_e->color2, t->text), off = lay_color(s_e->a, t->text_off);
+    const int x0 = X0, y1 = Y1, bar_p = BAR_P, bar_w = BAR_W, bar_h = BAR_H, steps = s_e->flags & LG_STEPS;
 
     for (int y = d->ya; y <= d->yb; y++) {
         uint16_t *row = d->band + (y - d->band_y) * DISPLAY_W, bk[4] = { back, back, back, back };
-        int up = Y1 - y;                           /* rows above the base */
+        int up = y1 - y;                           /* rows above the base */
 
         if ((t->grad & 1) && back == t->background)     /* (the theme's gradient behind the bars: ui/frame.c) */
             display_grad_row(bk, back, t->background2, BODY_Y, DISPLAY_H - 1, y);
 
-        if (s_e->flags & LG_STEPS) {               /* steps: an LCD's segments, 3 rows lit and 1 gap; the
+        if (steps) {                               /* steps: an LCD's segments, 3 rows lit and 1 gap; the
                                                       unlit ones faint (off=), the peak one segment */
-            int seg = up >> 2, gap = (up & 3) == 3 || up >= (BAR_H & ~3);   /* (gaps: Retro's panel) */
+            int seg = up >> 2, gap = (up & 3) == 3 || up >= (bar_h & ~3);   /* (gaps: Retro's panel) */
 
             for (int x = d->cx0; x <= d->cx1; x++) {
-                int b = (x - X0) / BAR_P, in = (x - X0) % BAR_P < BAR_W;
+                int b = (x - x0) / bar_p, in = (x - x0) % bar_p < bar_w;
 
                 row[x] = !in || b >= NBAR || gap ? bk[x & 3]
                        : seg < (s_bar[b] + 3) >> 2 ? lit : s_peak[b] && seg == s_peak[b] >> 2 ? peak
@@ -176,7 +182,7 @@ static void band(const display_band_t *d)
             continue;
         }
         for (int x = d->cx0; x <= d->cx1; x++) {
-            int b = (x - X0) / BAR_P, in = (x - X0) % BAR_P < BAR_W;
+            int b = (x - x0) / bar_p, in = (x - x0) % bar_p < bar_w;
 
             row[x] = !in || b >= NBAR ? bk[x & 3]
                    : up < s_bar[b] ? lit
