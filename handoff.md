@@ -500,7 +500,7 @@ Shipped since (in v2026.12.01 or v2026.12.02, newest first), details in the bull
 
 Still open:
 
-- **Nya's 512 MB reports (#bug-reports, 2026-12-02, ECHOLOG_8/9), fixed in the simulator, not in an image yet:**
+- **Nya's 512 MB reports (#bug-reports, 2026-12-02, ECHOLOG_8/9), committed 183bb37; test images from it: 512 MB `build/test-512m-nya/` (6E30732F...7AAD, posted to Nya), 8 GB `build/test-8g-nya/` (A0AA670C...0A05; the user's player: DAC prompt shows, spectrum smooth):**
   (1) the cable question opened under the idle screen and the first key closed both (`ui/nav.c`: nav_push
   clears g_idle; nav_wake leaves a question, USB disk and USB DAC up; `build/cable-idle/`); (2) the spectrum
   lagged: Spine's 26 px header moved the built-in box to rows 34..139, into Now Playing's band (BAND_Y 138),
