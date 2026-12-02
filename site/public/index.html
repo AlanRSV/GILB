@@ -36,12 +36,50 @@
           <a class="btn primary" href="#download">Download the latest firmware</a>
         </div>
         <figure class="screens" aria-label="GILB on the player">
-          <img src="img/modern_np.png" width="320" height="170" alt="Modern Now Playing: an album cover, the song, its format and progress">
-          <img src="img/retro_np.png" width="320" height="170" alt="Retro Now Playing: an LCD-style panel with the song and a segmented progress bar">
-          <img src="img/modern_albums.png" width="320" height="170" alt="Modern Library › Albums: a grid of covers with their years">
-          <img src="img/retro_home.png" width="320" height="170" alt="Retro Home menu in the pixel font">
+          <img src="img/modern_np.png" width="320" height="170" alt="Modern Now Playing: tabs down the side, the song, its cover and progress">
+          <img src="img/retro_np.png" width="320" height="170" alt="Retro Now Playing on an amber LCD: segment digits and a stepped progress bar">
+          <img src="img/modern_albums.png" width="320" height="170" alt="Modern Library › Albums in a dark red gradient theme: a grid of covers with their years">
+          <img src="img/retro_home.png" width="320" height="170" alt="Retro Home menu on an amber LCD">
         </figure>
       </div>
+    </section>
+
+    <section id="looks" class="wrap">
+      <h2>The looks</h2>
+      <p class="muted">Two Looks, any colours. Pick one of GILB's themes, or make your own in
+        <a href="https://gilbs-land-production.up.railway.app/" rel="noopener">GILB's Land</a>.</p>
+      <div class="look-tabs" role="tablist" aria-label="Looks" hidden>
+        <button type="button" role="tab" id="tab-flat" aria-controls="look-flat" aria-selected="true">Modern</button>
+        <button type="button" role="tab" id="tab-chainsaw" aria-controls="look-chainsaw" aria-selected="false">Modern, gradient</button>
+        <button type="button" role="tab" id="tab-amber" aria-controls="look-amber" aria-selected="false">Retro, amber</button>
+      </div>
+      <figure class="look" id="look-flat" role="tabpanel" aria-labelledby="tab-flat">
+        <figcaption><b>Modern</b>: the Classic theme, flat colours.</figcaption>
+        <div class="look-grid">
+          <img src="img/looks/flat_np.png" width="320" height="170" loading="lazy" alt="Now Playing">
+          <img src="img/looks/flat_albums.png" width="320" height="170" loading="lazy" alt="Albums">
+          <img src="img/looks/flat_songs.png" width="320" height="170" loading="lazy" alt="All songs">
+          <img src="img/looks/flat_idle.png" width="320" height="170" loading="lazy" alt="The idle screen's clock">
+        </div>
+      </figure>
+      <figure class="look" id="look-chainsaw" role="tabpanel" aria-labelledby="tab-chainsaw">
+        <figcaption><b>Modern, gradient</b>: a theme from GILB's Land that fades the background and the header.</figcaption>
+        <div class="look-grid">
+          <img src="img/looks/chainsaw_np.png" width="320" height="170" loading="lazy" alt="Now Playing">
+          <img src="img/looks/chainsaw_albums.png" width="320" height="170" loading="lazy" alt="Albums">
+          <img src="img/looks/chainsaw_songs.png" width="320" height="170" loading="lazy" alt="All songs">
+          <img src="img/looks/chainsaw_idle.png" width="320" height="170" loading="lazy" alt="The idle screen's clock">
+        </div>
+      </figure>
+      <figure class="look" id="look-amber" role="tabpanel" aria-labelledby="tab-amber">
+        <figcaption><b>Retro</b>: an LCD's glass, here the Amber theme.</figcaption>
+        <div class="look-grid">
+          <img src="img/looks/amber_np.png" width="320" height="170" loading="lazy" alt="Now Playing">
+          <img src="img/looks/amber_albums.png" width="320" height="170" loading="lazy" alt="Albums">
+          <img src="img/looks/amber_songs.png" width="320" height="170" loading="lazy" alt="All songs">
+          <img src="img/looks/amber_idle.png" width="320" height="170" loading="lazy" alt="The idle screen's clock">
+        </div>
+      </figure>
     </section>
 
     <section id="download" class="wrap">

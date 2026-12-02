@@ -98,3 +98,28 @@
     betaBox.innerHTML = failed('AlanRSV/GILB');
   });
 })();
+
+// The looks: one at a time behind tabs (without this script, all three show one under another).
+(function () {
+  const bar = document.querySelector('.look-tabs');
+  if (!bar) return;
+  const tabs = [...bar.querySelectorAll('[role=tab]')];
+  const show = (tab) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    }
+  };
+  bar.hidden = false;
+  bar.addEventListener('click', (ev) => { const t = ev.target.closest('[role=tab]'); if (t) show(t); });
+  bar.addEventListener('keydown', (ev) => {
+    const i = tabs.indexOf(document.activeElement), d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (i < 0 || !d) return;
+    const t = tabs[(i + d + tabs.length) % tabs.length];
+    show(t);
+    t.focus();
+  });
+  show(tabs[0]);
+})();

@@ -59,6 +59,24 @@ h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.1; margin: 0 0 16px; le
 }
 
 h2 { font-size: 24px; margin: 44px 0 14px; }
+
+.look-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.look-tabs button {
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 999px; padding: 8px 16px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--dim);
+}
+.look-tabs button:hover { color: var(--text); }
+.look-tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.look { margin: 0 0 22px; }
+.look[hidden] { display: none; }
+.look figcaption { color: var(--dim); margin: 0 0 12px; }
+.look figcaption b { color: var(--text); }
+.look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.look-grid img {
+  width: 100%; height: auto; display: block; border-radius: 10px; image-rendering: pixelated;
+  border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+}
+@media (max-width: 560px) { .look-grid { grid-template-columns: 1fr; } }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 
 .btn {
