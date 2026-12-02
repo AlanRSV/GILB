@@ -20,6 +20,7 @@
 #include "frame.h"
 #include "layout.h"
 #include "np_extra.h"
+#include "seg.h"
 #include "drivers/display.h"
 #include "drivers/text.h"
 #include "services/config.h"
@@ -122,7 +123,7 @@ static void parse_line(const char *p, int list)   /* list: 0 [np], 1 [list], 2 [
     }
     if ((k = pick(p, (int)(q - p), k_kinds, 16)) <= 0 ||
         (list == 3 ? (k > LK_BAR && k != LK_ICON) || k == LK_COVER || g_lscr_n >= LSCR_MAX :
-         list == 2 ? (k != LK_BOX && (k < LK_PART || k > LK_TITLE)) || g_lhdr_n >= LHDR_MAX :
+         list == 2 ? (k != LK_BOX && k != LK_FRAME && (k < LK_PART || k > LK_TITLE)) || g_lhdr_n >= LHDR_MAX :
          k == LK_ICON ? list : k >= LK_PART || (k >= LK_MARK ? !list : list && k != LK_BOX && k != LK_FRAME)) ||
         (list == 1 ? g_lrow_n >= LROW_MAX : !list && g_lay_n >= LAY_MAX))
         return;                          /* (boxes and frames: [np]'s and [list]'s) */
@@ -248,8 +249,21 @@ static void parse_line(const char *p, int list)   /* list: 0 [np], 1 [list], 2 [
                 *(KEY("ix") ? &e.w : &e.h) = (int16_t)atoi(v);
             else if (KEY("count") && hdr)
                 e.field = (uint8_t)atoi(v);
-            else if (KEY("toast") && hdr)    /* (title: toasts take the header, in a cell this wide) */
-                e.a = (uint8_t)atoi(v);
+            else if (KEY("toast") && hdr)    /* (title: toasts take the header, in a cell this wide; dialog:
+                                                a box over the body) */
+                e.a = (uint8_t)(VAL("dialog") ? 255 : atoi(v));
+            else if (KEY("style") && VAL("dots"))
+                e.flags |= LG_DOTS;
+            else if (KEY("seg") && k == LK_TEXT) {   /* (seven segments WxHxT) */
+                int d[3] = { 0, 0, 1 }, j = 0;
+
+                for (const char *xq = v; xq < ve && j < 3; xq++)
+                    if (xq == v || xq[-1] == 'x')
+                        d[j++] = atoi(xq);
+                int sw = d[0], sh = d[1], st = d[2];
+                e.font = LFN_SEG;
+                e.h = (int16_t)(uint16_t)((sw & 63) | (sh & 63) << 6 | (st & 15) << 12);
+            }
             else if (KEY("name") && k == LK_ICON && (i = pick(v, vn, k_icon_names, 14)) >= 0)
                 e.a = (uint8_t)(k_icon_ids[i] + 1);   /* (icon: this one, not the screen's) */
             else if ((KEY("ticks") && VAL("1")) || (KEY("style") && VAL("steps")))
@@ -466,6 +480,8 @@ int lay_screen(int id)
         memset(&s, 0, sizeof s);
         if ((s.mem = ap_lay_builtin(look)) != NULL)
             parse(&s, 7);
+        for (int i = 0; id != LS_IDLE && i < g_lscr_n; i++)
+            g_lscr[i].y += g_hdr_h - 20;  /* (the built-ins are for the 20 px header: under a taller one) */
     }
     s_want = 0;
     g_lscr_id = (uint8_t)id;
@@ -602,6 +618,10 @@ static void draw_text(const lay_el_t *e)
 
     if (!s[0])
         return;
+    if (e->font == LFN_SEG) {            /* seven segments, the unlit ones in track= (surface) */
+        seg_draw(e->x, y, SEG_W(e), SEG_H(e), SEG_T(e), s, c, role(e->color2, T->surface));
+        return;
+    }
     if (f == &font_px && !text_has_all(&font_px, s))
         f = e->flags & LG_ALT ? &font_t17 : &font_b13;
     if (e->flags & LG_WRAP) {
@@ -676,6 +696,11 @@ static void draw_bar(const lay_el_t *e)
         fill = g_np.dur ? (int)((uint32_t)w * (g_np.pos < g_np.dur ? g_np.pos : g_np.dur) / g_np.dur) : 0;
     }
     fill = fill < 0 ? 0 : fill > w ? w : fill;
+    if (e->flags & LG_STEPS) {           /* steps: cells of 6 px, 2 apart, lit up to the fill */
+        for (int x = 0; x + 6 <= w; x += 8)
+            ui_fill(e->x + x, e->y, 6, e->h, x < fill ? role(e->color, t->bar_fill) : role(e->color2, t->surface));
+        return;
+    }
     if (e->flags & LG_ALT) {             /* outline: a frame, the fill inside it */
         ui_frame_rect(e->x, e->y, w, e->h, role(e->color2, t->text));
         if (fill > 2)
@@ -736,7 +761,7 @@ int lay_np(int mode)
         switch (e->kind) {
         case LK_TEXT: draw_text(e); break;
         case LK_COVER: draw_cover(e); break;
-        case LK_BOX: ui_fill(e->x, e->y, e->w, e->h, role(e->color, T->text)); break;
+        case LK_BOX: (e->flags & LG_DOTS ? ui_dots : ui_fill)(e->x, e->y, e->w, e->h, role(e->color, T->text)); break;
         case LK_FRAME: ui_frame_rect(e->x, e->y, e->w, e->h, role(e->color, T->text)); break;
         case LK_BAR: if (!starting) draw_bar(e); break;
         case LK_BADGE: draw_badge(e); break;

@@ -16,7 +16,7 @@
 
 #define LAY_MAX 32                       /* Now Playing's elements */
 #define LROW_MAX 12                      /* a list row's */
-#define LHDR_MAX 10                      /* the header's parts and title */
+#define LHDR_MAX 12                      /* the header's parts and title */
 #define LSCR_MAX 16                      /* the screen shown's ([question], [slider], [info], ...) */
 #define LSCR_STR 48                      /* bytes for its own words (text="...") */
 #define LAY_STR 160                      /* bytes for a layout's own words (text="...") */
@@ -52,7 +52,11 @@ enum { LF_WORDS, LF_TITLE, LF_ARTIST, LF_ALBUM, LF_YEAR, LF_QUEUE, LF_ELAPSED, L
        LF_CLOCK, LF_DATE, LF_BATTERY };   /* (the idle screen's: ui/idle.c) */
 
 /* fonts (lay_el_t.font) */
-enum { LFN_S8, LFN_B13, LFN_M13, LFN_T17, LFN_D28, LFN_PX };
+enum { LFN_S8, LFN_B13, LFN_M13, LFN_T17, LFN_D28, LFN_PX,
+       LFN_SEG };                        /* (a text's seg=WxHxT: seven segments, e->h their size; ui_seg) */
+#define SEG_W(e) ((e)->h & 63)
+#define SEG_H(e) (((e)->h >> 6) & 63)
+#define SEG_T(e) (((uint16_t)(e)->h >> 12) & 15)
 
 /* flags */
 #define LG_ALIGN   0x03u                 /* 0 left, 1 centre, 2 right */
@@ -64,6 +68,7 @@ enum { LFN_S8, LFN_B13, LFN_M13, LFN_T17, LFN_D28, LFN_PX };
 #define LG_TICKS   LG_WRAP               /* bar: a tick a step under it */
 #define LG_GROW    LG_TINT               /* a screen's box: taller by a wrapped text's grow */
 #define LG_CAPS    LG_PAUSE              /* a screen's text: in capitals */
+#define LG_DOTS    LG_PAUSE              /* a box: dotted (every other pixel: Ghost's rules) */
 #define LG_WIDE    LG_SOLID              /* a screen's text: its alt font when px is too wide (wide=alt) */
 #define LG_STEPS   LG_SOLID              /* bar: a box a step */
 #define LG_ALT     0x80u                 /* bar, scroll: outline style; badge: outline; chev: a ">" in the

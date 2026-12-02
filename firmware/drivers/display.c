@@ -54,7 +54,7 @@ static int s_marked;
 
 static int has_text(const op_t *o)
 {
-    return o->kind == OP_TEXT8 || o->kind == OP_TEXT;
+    return o->kind == OP_TEXT;
 }
 
 /* Strings sit in the arena in op order (both only ever append, and a dropped op keeps the order),
@@ -158,26 +158,6 @@ static HOT void fill_span(uint16_t *p, int n, uint16_t c)
         *p = c;
 }
 
-static HOT void draw_text8(const op_t *o, uint16_t *buf, int by, int a, int b, int xa, int xb)
-{
-    const char *s = s_text + o->arg;
-    int k0 = (xa - o->ox) / FONT_CELL_W, k1 = (xb - o->ox) / FONT_CELL_W;
-
-    for (int r = a; r <= b; r++) {
-        uint16_t *row = buf + (r - by) * DISPLAY_W;
-        int gr = r - o->oy;
-
-        for (int k = k0; k <= k1 && k < (int)o->len; k++) {
-            unsigned bits = font_glyph((uint8_t)s[k])[gr];
-            int cx = o->ox + k * FONT_CELL_W;
-            int c0 = xa > cx ? xa - cx : 0, c1 = xb < cx + 7 ? xb - cx : 7;
-
-            for (int c = c0; c <= c1; c++)
-                row[cx + c] = (bits & (0x80u >> c)) ? o->c : o->bg;
-        }
-    }
-}
-
 static HOT void draw_icon(const op_t *o, uint16_t *buf, int by, int a, int b, int xa, int xb)
 {
     const uint8_t *bits = o->p;
@@ -266,8 +246,6 @@ static HOT void render(uint16_t *buf, int by, int bh, int cx0, int cx1)
             for (int r = a; r <= b; r++)
                 fill_span(buf + (r - by) * DISPLAY_W + xa, xb - xa + 1, o->c);
             break;
-        case OP_TEXT8:
-            draw_text8(o, buf, by, a, b, xa, xb);
             break;
         case OP_TEXT:
             (void)text_draw_band(o->p, buf + (a - by) * DISPLAY_W, a, b - a + 1, o->ox, o->oy, xa, xb + 1,
@@ -424,20 +402,15 @@ void display_clear(uint16_t rgb565)
 
 void display_draw_text(int x, int y, const char *s, uint16_t fg, uint16_t bg)
 {
-    unsigned len = (unsigned)strlen(s), vis = len;
-    op_t *o;
+    int len = (int)strlen(s), x1 = x + len * FONT_CELL_W - 1;   /* (its 8 px cells' room, opaque as before) */
 
     if (x >= DISPLAY_W || y >= DISPLAY_H || y + FONT_CELL_H <= 0 || !len)
         return;
-    if (x + (int)len * FONT_CELL_W > DISPLAY_W)      /* keep only what can show */
-        vis = (unsigned)((DISPLAY_W - x + FONT_CELL_W - 1) / FONT_CELL_W);
-    o = add_op(x, y, x + (int)vis * FONT_CELL_W - 1, y + FONT_CELL_H - 1, OP_TEXT8, F_OPAQUE);
-    if (o && add_text(o, s, vis)) {
-        o->c = fg;
-        o->bg = bg;
-        o->ox = (int16_t)x;
-        o->oy = (int16_t)y;
-    }
+    x1 = x1 < DISPLAY_W ? x1 : DISPLAY_W - 1;
+    display_fill_rect(x, y, x1, y + FONT_CELL_H - 1, bg);
+    /* (since 2026-12-02 in the built-in s8 font: the 8x8 font is the Programs overlay's alone, for
+       programs' glyphs, services/programs.c) */
+    display_text(&font_s8, x, y, x1, y + FONT_CELL_H - 1, x, y + 7, s, len, fg);
 }
 
 void display_text(const struct font *f, int x0, int y0, int x1, int y1, int x, int baseline,

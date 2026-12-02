@@ -44,6 +44,8 @@ int ui_text(const font_t *f, int x, int base, int max_w, int align, const char *
 void ui_fill(int x, int y, int w, int h, uint16_t c);      /* w x h at (x, y) */
 void ui_sel(int x, int y, int w, int h, uint16_t c);       /* the cursor's row or cell, in the theme's style */
 void ui_frame_rect(int x, int y, int w, int h, uint16_t c); /* 1-px outline */
+void ui_dots(int x, int y, int w, int h, uint16_t c);      /* every other pixel (a dotted rule) */
+/* (seven-segment digits: ui/seg.h, in the overlays that draw them) */
 /* Look: Retro: the pixel font for s when it holds all of s; otherwise (and in Modern) the given font. */
 const font_t *look_font(const char *s, const font_t *modern);
 /* A question's heading (BODY_Y .. 63) over its answers' list: icon (NO_ICON: none), the question in

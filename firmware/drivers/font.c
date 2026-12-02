@@ -9,11 +9,13 @@
 #include <stddef.h>
 
 #include "font.h"
+#include "services/ovl.h"
 
 /* Glyph table, generated from our own designs (see tools/gen_font8x8.py). */
 extern const uint8_t font8x8_data[FONT_GLYPH_COUNT][FONT_CELL_H];
 
-const uint8_t *font_glyph(uint8_t ch)
+/* (a program's glyphs alone since 2026-12-02: in the prg overlay, services/programs.c) */
+OVL_TEXT(prg) const uint8_t *font_glyph(uint8_t ch)
 {
     if (ch < FONT_FIRST_CODE || ch > FONT_LAST_CODE) {
         ch = (uint8_t)'?';   /* replacement glyph for control/8-bit codes */

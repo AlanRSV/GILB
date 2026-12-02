@@ -88,6 +88,22 @@ void ui_sel(int x, int y, int w, int h, uint16_t c)
         ui_fill(x, y, w, 1, t->sel_line);
 }
 
+static void dots_fn(const display_band_t *b)
+{
+    for (int y = b->ya; y <= b->yb; y++) {
+        uint16_t *row = b->band + (y - b->band_y) * DISPLAY_W;
+
+        for (int x = b->cx0 + ((b->cx0 - b->x0) & 1); x <= b->cx1; x += 2)
+            row[x] = (uint16_t)b->arg;
+    }
+}
+
+void ui_dots(int x, int y, int w, int h, uint16_t c)
+{
+    if (w > 0 && h > 0)
+        display_custom(x, y, x + w - 1, y + h - 1, dots_fn, c, 0);
+}
+
 void ui_frame_rect(int x, int y, int w, int h, uint16_t c)
 {
     ui_fill(x, y, w, 1, c);
@@ -124,9 +140,23 @@ int key_slot(int key)
     }
 }
 
+static const lay_el_t *lay_title(void)    /* the layout's header title, NULL: the built-in's */
+{
+    for (int i = 0; i < g_lhdr_n; i++)
+        if (g_lhdr[i].kind == LK_TITLE)
+            return &g_lhdr[i];
+    return NULL;
+}
+
+#define TOAST_DLG 255                     /* (the title's toast=dialog) */
+
 static void inval_line(void)              /* the header's text line (a toast, the layer) */
 {
+    const lay_el_t *ti = lay_title();
+
     ui_invalidate(0, 0, DISPLAY_W - 1, HOLD_Y - 1);
+    if (ti && ti->a == TOAST_DLG)
+        ui_invalidate(46, 46, 273, 123);
 }
 
 static void inval_hold(void)
@@ -195,6 +225,40 @@ void frame_tick(uint32_t now)
     }
 }
 
+/* The toast's words before ": " (into head, 64 bytes) and the rest (returned; NULL: none). */
+static const char *toast_split(char *head)
+{
+    const char *s = s_toast.text, *r = strchr(s, ':');
+    int n;
+
+    if (r && r[1] != ' ')
+        r = NULL;
+    n = r ? (int)(r - s) : (int)strlen(s);
+    memcpy(head, s, (size_t)n);
+    head[n] = 0;
+    return r ? r + 2 : NULL;
+}
+
+/* toast=dialog (Ghost): a box over the body, double-framed, its strip naming the tone, the icon and the
+ * toast's two parts. */
+static void toast_dialog(void)
+{
+    const theme_t *t = T;
+    char s_head[64];
+    const char *r = toast_split(s_head);
+
+    ui_fill(46, 46, 228, 78, t->background);
+    ui_frame_rect(46, 46, 228, 78, t->text);
+    ui_frame_rect(49, 49, 222, 72, t->text);
+    ui_fill(52, 52, 216, 16, t->sel_bg);
+    ui_text(&font_s8, 52, 63, 216, 1, s_toast.tone == TOAST_WARN ? "WARNING" : s_toast.tone == TOAST_DANGER ? "ERROR" :
+            "DONE", t->sel_text, 52, 67);
+    ui_icon(s_toast.icon != NO_ICON ? s_toast.icon : ICON_CHECK, 64, 84, t->text);
+    ui_text(look_font(s_head, &font_b13), 84, 88, 180, 0, s_head, t->text, 70, 120);
+    if (r)
+        ui_text(look_font(r, &font_b13), 84, 108, 180, 0, r, t->text_dim, 70, 120);
+}
+
 /* The header line taken over (a toast, the layer): 1 when drawn. */
 static int draw_overlay(void)
 {
@@ -204,32 +268,24 @@ static int draw_overlay(void)
         uint16_t c = s_toast.tone == TOAST_WARN ? t->warn : s_toast.tone == TOAST_DANGER ? t->danger : t->text;
         int tx = 5, d = (HOLD_Y - 18) / 2;   /* (a taller header: the line in its middle) */
 
-        for (int i = 0; i < g_lhdr_n; i++) {
-            const lay_el_t *ti = &g_lhdr[i];
+        const lay_el_t *ti = lay_title();
 
-            if (ti->kind == LK_TITLE && ti->a) {   /* toast=: a cell in the tone's colour with the icon, the
-                                                     words before ": " in the title's font and colour, the
-                                                     rest after them */
-                const char *s = s_toast.text, *r = strchr(s, ':');
-                char hb[64];
-                int n;
+        if (ti && ti->a == TOAST_DLG)
+            return 0;                     /* (the dialog: frame_draw, over the header) */
+        if (ti && ti->a) {                /* toast=W: a cell in the tone's colour with the icon, the words before
+                                             ": " in the title's font and that colour, the rest after them */
+            char s_head[64];
+            const char *r = toast_split(s_head);
+            uint16_t k = s_toast.tone == TOAST_TEXT ? t->success : c;
 
-                if (r && r[1] != ' ')
-                    r = NULL;
-                n = r ? (int)(r - s) : (int)strlen(s);
-                uint16_t k = s_toast.tone == TOAST_TEXT ? t->success : c;
-
-                memcpy(hb, s, (size_t)n);
-                hb[n] = 0;
-                ui_fill(0, 0, DISPLAY_W, HOLD_Y + 1, t->background);
-                ui_fill(0, 0, ti->a, HOLD_Y + 2, k);
-                ui_icon(s_toast.icon != NO_ICON ? s_toast.icon : ICON_CHECK, ti->w, ti->h, t->on_accent);
-                tx = ti->x + ui_text(lay_font(ti->font, ti->b, hb), ti->x, ti->y, DISPLAY_W - 8 - ti->x, 0, hb, k, 0,
-                                     HOLD_Y) + 8;
-                if (r)
-                    ui_text(&font_b13, tx, ti->y, DISPLAY_W - 8 - tx, 0, r + 2, t->text, 0, HOLD_Y);
-                return 1;
-            }
+            ui_fill(0, 0, DISPLAY_W, HOLD_Y + 1, t->background);
+            ui_fill(0, 0, ti->a, HOLD_Y + 2, k);
+            ui_icon(s_toast.icon != NO_ICON ? s_toast.icon : ICON_CHECK, ti->w, ti->h, t->on_accent);
+            tx = ti->x + ui_text(lay_font(ti->font, ti->b, s_head), ti->x, ti->y, DISPLAY_W - 8 - ti->x, 0, s_head, k, 0,
+                                 HOLD_Y) + 8;
+            if (r)
+                ui_text(&font_b13, tx, ti->y, DISPLAY_W - 8 - tx, 0, r, t->text, 0, HOLD_Y);
+            return 1;
         }
 
         ui_fill(0, 0, DISPLAY_W, HOLD_Y, t->header_bg);
@@ -461,10 +517,17 @@ void frame_draw(void)
     if (draw_overlay())
         return;
     ui_fill(0, HDR_Y, DISPLAY_W, HOLD_Y, t->header_bg);
-    for (int i = 0; i < g_lhdr_n; i++)     /* (its layout's boxes: a cell, a band, a rule) */
-        if (g_lhdr[i].kind == LK_BOX)
-            ui_fill(g_lhdr[i].x, g_lhdr[i].y, g_lhdr[i].w, g_lhdr[i].h, lay_color(g_lhdr[i].color, t->divider));
+    for (int i = 0; i < g_lhdr_n; i++) {   /* (its layout's boxes, frames, dotted rules: a cell, a rule, the
+                                              screen's frame) */
+        const lay_el_t *e = &g_lhdr[i];
+
+        if (e->kind == LK_BOX || e->kind == LK_FRAME)
+            (e->kind == LK_FRAME ? ui_frame_rect : e->flags & LG_DOTS ? ui_dots : ui_fill)(e->x, e->y, e->w, e->h,
+                                                                                         lay_color(e->color, t->divider));
+    }
     hdr_pass(&s_h, f, 1);
+    if (s_toast.on && lay_title() && lay_title()->a == TOAST_DLG)
+        toast_dialog();
 }
 
 void frame_invalidate(void)

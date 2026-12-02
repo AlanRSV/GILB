@@ -64,7 +64,7 @@ static void entered(int first)
     const page_t *p = nav_top();
 
     if (is_list(p)) {
-        L.y0 = p->kind == PK_QUESTION ? 64 : LIST_Y;
+        L.y0 = p->kind == PK_QUESTION ? LIST_Y + 43 : LIST_Y;   /* (a question's: under its heading) */
         L.nr = p->kind == PK_QUESTION || p->kind == PK_GRID ? 4 : LIST_ROWS(g_lrow_h);
     }
     s_force = 1;
@@ -380,7 +380,7 @@ void lay_screen_draw(int id, const lay_ctx_t *c, int dy)
         switch (e->kind) {
         case LK_BOX:
             if (!e->field || lscr_words(e, c, b, sizeof b)[0])   /* (field=: only while it has words) */
-                ui_fill(e->x, y, w, e->h + (e->flags & LG_GROW ? grow : 0), col);
+                (e->flags & LG_DOTS ? ui_dots : ui_fill)(e->x, y, w, e->h + (e->flags & LG_GROW ? grow : 0), col);
             break;
         case LK_FRAME:
             ui_frame_rect(e->x, y, w, e->h, col);
@@ -423,6 +423,8 @@ void lay_screen_draw(int id, const lay_ctx_t *c, int dy)
             const font_t *f = lay_font(e->font, e->b, s);
             int m = 1, pitch;
 
+            if (!s[0] || e->font == LFN_SEG)   /* (seven segments: the idle screen's own, ui/idle.c) */
+                break;
             if (!s[0] || (c->y1 && y + text_ink_down(f) > c->y1))
                 break;
             if (e->flags & LG_WRAP)
@@ -485,8 +487,8 @@ static void draw_row(int s, int y, int sel)
 
         switch (e->kind) {
         case LK_SELECT:
-            if (sel)
-                ui_sel(x, y + e->y, e->w, e->h, lay_color(e->color, t->sel_bg));
+            if (sel)                      /* (style=outline: a frame, Ghost's cursor) */
+                (e->flags & LG_ALT ? ui_frame_rect : ui_sel)(x, y + e->y, e->w, e->h, lay_color(e->color, t->sel_bg));
             break;
         case LK_BOX:
             ui_fill(x, y + e->y, e->w, e->h, lay_color(e->color, t->divider));
@@ -524,7 +526,7 @@ static void draw_row(int s, int y, int sel)
                 f = row_font(e->font, c->v, &yb);
                 w = vleft + e->a;
                 ui_text(f, w, yb, e->x + e->w - take - w, 0, c->v,
-                        sel ? t->sel_text : off ? t->text_off : lay_color(e->color, t->value), y, y + RH - 1);
+                        sel ? lay_color(e->color2, t->sel_text) : off ? t->text_off : lay_color(e->color, t->value), y, y + RH - 1);
             }
             break;
         case LK_LABEL: {
@@ -535,13 +537,13 @@ static void draw_row(int s, int y, int sel)
             if (vleft < r)
                 r = vleft;
             f = (c->flags & R_BOLD) && e->a ? k_lfont[e->a - 1u < 6u ? e->a - 1u : 1u] : row_font(e->font, c->t, &yb);
-            ui_text(f, x, yb, r - x, 0, c->t, sel ? t->sel_text : off ? t->text_off : lay_color(e->color, t->text),
+            ui_text(f, x, yb, r - x, 0, c->t, sel ? lay_color(e->color2, t->sel_text) : off ? t->text_off : lay_color(e->color, t->text),
                     y, y + RH - 1);
             break;
         }
         case LK_CHEV:
             if (c->flags & R_CHEV) {
-                uint16_t cc = sel ? t->sel_text : lay_color(e->color, t->text_dim);
+                uint16_t cc = sel ? lay_color(e->color2, t->sel_text) : lay_color(e->color, t->text_dim);
 
                 if (e->flags & LG_ALT)
                     ui_text(k_lfont[e->font < 6u ? e->font : 1u], x, yb, 9, 0, ">", cc, y, y + RH - 1);

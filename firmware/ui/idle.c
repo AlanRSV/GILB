@@ -19,6 +19,7 @@
 #include "ui/layout.h"
 #include "ui/np_extra.h"
 #include "ui/ui.h"
+#include "ui/seg.h"
 
 static const char k_days[] = "Sunday\0Monday\0Tuesday\0Wednesday\0Thursday\0Friday\0Saturday";
 static const char k_months[] = "January\0February\0March\0April\0May\0June\0July\0August\0September\0October\0"
@@ -127,4 +128,13 @@ void idle_draw(void)
         fs_close(f);
     }
     lay_screen_draw(LS_IDLE, &x, 0);
+    {                                     /* its seven-segment texts (Ghost's clock), the unlit ones in surface */
+        int n;
+        const lay_el_t *els = lay_screen_els(LS_IDLE, &n);
+
+        for (int i = 0; i < n; i++)
+            if (els[i].kind == LK_TEXT && els[i].font == LFN_SEG)
+                seg_draw(els[i].x, els[i].y, SEG_W(&els[i]), SEG_H(&els[i]), SEG_T(&els[i]),
+                         idle_words(&els[i], path, sizeof path), lay_color(els[i].color, t->text), t->surface);
+    }
 }

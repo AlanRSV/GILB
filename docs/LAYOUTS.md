@@ -49,11 +49,11 @@ Each line: the kind, then its place, then `key=value` options.
 
 | Kind | Place | Options |
 |---|---|---|
-| `text x y w` | `y` is the **baseline** | `field=`, `font=`, `align=l\|c\|r`, `color=`, `wrap=1\|2` (lines), `up=` / `grow=` (when it wraps: its first line goes up `up` px and every later `flow=1` element down `grow`), `flow=1` |
+| `text x y w` | `y` is the **baseline** | `field=`, `font=`, `align=l\|c\|r`, `color=`, `wrap=1\|2` (lines), `up=` / `grow=` (when it wraps: its first line goes up `up` px and every later `flow=1` element down `grow`), `flow=1`, `seg=WxHxT` (seven-segment digits W x H px, stroke T, `y` their bottom: `:` and `-` too, a space ends them and the rest, "PM", is s8 beside their top; every place's unlit segments in `track=`, `surface` by default, `track=` the same as `color=` for none; Now Playing's times and the idle clock) |
 | `cover x y size` | a square | `tint=1` (in the theme's two colours, as Retro), `noart=hue\|solid` (no picture: the album's colour block, or a block of `color=`), `pause=1` (the paused mark on its corner) |
-| `box x y w h` | | `color=` (filled) |
+| `box x y w h` | | `color=` (filled), `style=dots` (every other pixel: a dotted rule) |
 | `frame x y w h` | | `color=` (1 px outline) |
-| `bar x y w h` | | `kind=progress\|volume`, `style=line\|outline` (line: a track and its fill with a head; outline: a frame with the fill inside), `color=` (fill), `track=` |
+| `bar x y w h` | | `kind=progress\|volume`, `style=line\|outline\|steps` (line: a track and its fill with a head; outline: a frame with the fill inside; steps: cells of 6 px, 2 apart, unlit in `track=`, `surface` by default), `color=` (fill), `track=` |
 | `badge x y` | `x=-1`: after the badge before it | `field=codec\|format`, `style=fill\|outline`, `hires=1` (the hi-res colour when it is) |
 
 Text fields: `title`, `artist`, `album`, `year`, `queue` ("3 of 12"), `elapsed`, `remaining` ("-2:31"),
@@ -97,9 +97,9 @@ scroll 316
 
 | Kind | Place | What it is | Options |
 |---|---|---|---|
-| `select x y w h` | | the chosen row's highlight | `color=` |
+| `select x y w h` | | the chosen row's highlight | `color=`, `style=outline` (a 1 px frame) |
 | `mark x y` | its icon's top-left | the row's icon, the playing speaker, a radio or check mark, or a track's number | `numx=` / `numw=` / `numy=` / `numfont=` (the number's box and baseline), `icons=0` (no section icons), `color=`, `on=` (a mark that is on) |
-| `label x y w` | baseline | the row's name | `font=`, `bold=` (the font of a bold row), `after=` (its indent after a mark), `color=` |
+| `label x y w` | baseline | the row's name | `font=`, `bold=` (the font of a bold row), `after=` (its indent after a mark), `color=`, `on=` (on the chosen row; `sel_text` by default; `value` and `chev` take it too) |
 | `value x y w` | baseline | the words on the right (a count, an artist, a time, a setting) | `font=`, `gap=` (room kept before it), `max=` (its widest), `color=` |
 | `chev x y` | | the arrow of a row that opens something | `take=` (room it takes from the row's right), `style=text` (a ">" in `font=`), `color=` |
 | `scroll x` | | the scroll bar at x | `style=line\|outline` |
@@ -162,7 +162,10 @@ part play font=b13 y=19 gap=8
 title font=t17 x=34 y=19 ix=7 iy=7 on=accent count=19
 ```
 
-At most 10 lines a header (boxes, parts and the title).
+At most 12 lines a header (boxes, frames, parts and the title). Boxes may be `style=dots`; a `frame 0 0 320
+170` is a frame round every screen but the idle one (Ghost's glass), since the header is drawn over the
+body. `toast=dialog` (title) shows toasts as a box over the body instead (Ghost): a double frame, a strip
+naming the tone (DONE, WARNING, ERROR), the icon, the words before ": " and the rest under them.
 
 ## Questions, sliders, info pages (phase 3a): `[question]`, `[slider]`, `[info]`
 

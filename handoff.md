@@ -175,7 +175,23 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   in screens by nav.c lay_screen_draw). Spine's view tabs are boxes and named icons in `[np]`, `[lyrics]`,
   `[next]` (from y 26: the header's cell is above them); idle strip icons the same. Core A: **8 GB 3432 B
   free (360 above the floor), 512 MB 3524**. Test image `build/test-8g-spine/HIFIEC90.IMG` (08311009...595d)
-  with `Spine.txt` in GILB/LAYOUTS: **the user's 8 GB player, 2026-12-02: steps 3 and 4 all work.** Ghost (step 5) needs room: candidates, toast/header drawing into
+  with `Spine.txt` in GILB/LAYOUTS: **the user's 8 GB player, 2026-12-02: steps 3 and 4 all work.** (Committed 12c385f.)
+  **Step 5 in the simulator (uncommitted, 2026-12-02): Ghost**, the test layout `build/ghost-shots/Ghost.txt`
+  (Retro's look: `retro_layout=Ghost`; shots by the scratchpad's `ghostshots.sh`). Room first: the 8x8
+  diagnostic font left core A (`display_draw_text` draws in the built-in s8 now, opaque as before;
+  font8x8_data and font_glyph are the prg overlay's, for programs' glyphs): +1000 B. Then: `[header]`
+  frames and `style=dots` boxes (frame.c ui_dots), the glass frame from the header; `toast=dialog`
+  (frame.c toast_dialog, drawn after the header); `select style=outline`; `on=` for label/value/chev
+  (the chosen row's colour); `seg=WxHxT` texts (ui/seg.h, a static copy in the lay overlay for Now
+  Playing and in idle.c, viz, for the clock; nav.c's lay_screen_draw skips them); NP `bar style=steps`
+  (cells); LHDR_MAX 12. Core A: **8 GB 3888 B free (816 above the floor), 512 MB 3980**. Test image
+  `build/test-8g-ghost/HIFIEC90.IMG` (5761327F...723E), copied to the player with Ghost.txt and Spine.txt
+  (2026-12-02). The user found the USB disk screen cut under Spine's header (Retro look + Spine): the
+  built-in screen sections are parsed 6 px lower under a taller header (layout.c lay_screen, not the idle
+  screen; a layout's own sections stay as written), a question's list starts at LIST_Y + 43. Spine.txt's
+  rows now say `on=text`/`on=accent` (the selected name was sel_text, unreadable on LCD). Rebuilt:
+  7EA73689...3ED5, copied to the player with both layouts (2026-12-02). **The user: the USB disk screen
+  works now**, and Ghost looks right on the player. Ghost (step 5) needs room: candidates, toast/header drawing into
   an overlay.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
