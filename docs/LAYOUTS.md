@@ -33,7 +33,7 @@ tested on the player.
 ## The file
 
 Plain text, one element a line, `#` starts a comment. Sections name the screen. Numbers are pixels on
-the 320 x 170 panel (x to the right, y down). The player reads a file's first 4095 bytes and up to
+the 320 x 170 panel (x to the right, y down). The player reads a file a line at a time, up to
 `LAY_MAX` elements a screen; a line it does not understand is skipped (a typo costs that line only).
 
 ```

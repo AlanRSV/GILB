@@ -198,7 +198,17 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   higher, since built-in screens move down by g_hdr_h - 20). `[header20]` holds the old header: a layout
   file with sections but no `[header]` gets it (layout.c parse skip bit 16; lay_screen skips 23). Core A
   unchanged (8 GB 3888, 512 MB 3980); layb 9368 of 12288 B. Simulator: `build/builtin-shots/` (modern,
-  retro, modern-old). Image `build/test-8g-builtin/HIFIEC90.IMG` (0C15C133...BEDB), on the user's 8 GB player. Next: GILB's Land's `src/builtins.gen.js` regenerated, then step 6 (its editor).
+  retro, modern-old). Image `build/test-8g-builtin/HIFIEC90.IMG` (0C15C133...BEDB), on the user's 8 GB player. Committed fe22308, pushed.
+  **Step 6 (gilbs-land 3f80ae7, pushed, 2026-12-02): GILB's Land knows the redesign.** builtins.gen.js and the starters
+  regenerated (Spine, Ghost). `src/layouts.js`: `height` (an element {kind:'height', h}), header boxes and
+  frames, the title's x/ix/iy/count/toast, `seg=`, `icon name=` (in [np] too), `style=dots`, NP bar
+  `steps`, select `style=outline`, `on=` for label/value/chev; previews draw them (header drawn last,
+  lists under it: `listY`, `listRows`); `fullLayout` takes [header20] for a file with np/list but no header
+  and moves the built-in screens down as the player does. `src/editor.js`: controls for all of them (the
+  header panel: height, title place, list count, toasts, boxes and frames). `src/gallerylint.js`: `height`
+  lines, [header20], the 4095-byte cap raised to 16384 (the player streams the file; docs/LAYOUTS.md
+  fixed). 70 tests pass; checked in the browser (port 3004 test server, ~/gl-build): Spine and Ghost lists,
+  Ghost's Now Playing, header height.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.
