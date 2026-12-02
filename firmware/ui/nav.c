@@ -299,6 +299,8 @@ const struct font *lay_font(unsigned f, unsigned alt, const char *s)
 
     if (ft == &font_px && !text_has_all(&font_px, s))
         return k_lfont[alt && alt <= 6u ? alt - 1u : 1u];
+    if (ft == &font_d28 && !text_has_all(&font_d28, s))
+        return &font_t17;                 /* (d28: digits, A-Z, "dB": anything else in it was boxes) */
     return ft;
 }
 

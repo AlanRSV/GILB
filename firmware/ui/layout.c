@@ -628,6 +628,8 @@ static void draw_text(const lay_el_t *e)
     }
     if (f == &font_px && !text_has_all(&font_px, s))
         f = e->flags & LG_ALT ? &font_t17 : &font_b13;
+    else if (f == &font_d28 && !text_has_all(&font_d28, s))
+        f = &font_t17;                   /* (d28 has digits, A-Z and "dB": a title in it was boxes, #bug-reports 2026-12-02) */
     if (e->flags & LG_WRAP) {
         text_line_t ln[2];
         int n = text_wrap(f, s, -1, e->w, 2, ln);
