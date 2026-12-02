@@ -156,8 +156,11 @@ static void band(const display_band_t *d)
              peak = lay_color(s_e->color2, t->text), off = lay_color(s_e->a, t->text_off);
 
     for (int y = d->ya; y <= d->yb; y++) {
-        uint16_t *row = d->band + (y - d->band_y) * DISPLAY_W;
+        uint16_t *row = d->band + (y - d->band_y) * DISPLAY_W, bk[4] = { back, back, back, back };
         int up = Y1 - y;                           /* rows above the base */
+
+        if ((t->grad & 1) && back == t->background)     /* (the theme's gradient behind the bars: ui/frame.c) */
+            display_grad_row(bk, back, t->background2, BODY_Y, DISPLAY_H - 1, y);
 
         if (s_e->flags & LG_STEPS) {               /* steps: an LCD's segments, 3 rows lit and 1 gap; the
                                                       unlit ones faint (off=), the peak one segment */
@@ -166,7 +169,7 @@ static void band(const display_band_t *d)
             for (int x = d->cx0; x <= d->cx1; x++) {
                 int b = (x - X0) / BAR_P, in = (x - X0) % BAR_P < BAR_W;
 
-                row[x] = !in || b >= NBAR || gap ? back
+                row[x] = !in || b >= NBAR || gap ? bk[x & 3]
                        : seg < (s_bar[b] + 3) >> 2 ? lit : s_peak[b] && seg == s_peak[b] >> 2 ? peak
                        : off;
             }
@@ -175,10 +178,10 @@ static void band(const display_band_t *d)
         for (int x = d->cx0; x <= d->cx1; x++) {
             int b = (x - X0) / BAR_P, in = (x - X0) % BAR_P < BAR_W;
 
-            row[x] = !in || b >= NBAR ? back
+            row[x] = !in || b >= NBAR ? bk[x & 3]
                    : up < s_bar[b] ? lit
                    : s_peak[b] && up >= s_peak[b] + 1 && up <= s_peak[b] + 2 ? peak
-                   : back;
+                   : bk[x & 3];
         }
     }
 }

@@ -21,17 +21,17 @@
 #define TEXT_BYTES 4096
 #define BAND       DISPLAY_BAND_ROWS
 
-enum { OP_FILL, OP_TEXT8, OP_TEXT, OP_ICON, OP_CUSTOM };
+enum { OP_FILL, OP_TEXT8, OP_TEXT, OP_ICON, OP_CUSTOM, OP_GRAD };
 #define F_OPAQUE 1u
 
 /* 28 bytes. */
 typedef struct {
     int16_t x0, y0, x1, y1;          /* bounding box, inclusive, clipped to the screen */
     uint8_t kind, flags;
-    uint16_t c;                      /* FILL: the colour; TEXT8, TEXT, ICON: fg */
-    uint16_t bg;                     /* TEXT8: cell background */
+    uint16_t c;                      /* FILL: the colour; TEXT8, TEXT, ICON: fg; GRAD: the top colour */
+    uint16_t bg;                     /* TEXT8: cell background; GRAD: the bottom colour */
     uint16_t len;                    /* TEXT8, TEXT: bytes in the arena; ICON: w | h << 8 */
-    int16_t ox, oy;                  /* TEXT8: cell top-left; TEXT: pen x, baseline; ICON: top-left */
+    int16_t ox, oy;                  /* TEXT8: cell top-left; TEXT: pen x, baseline; ICON: top-left; GRAD: its rows */
     const void *p;                   /* TEXT: font; ICON: bits; CUSTOM: renderer */
     uint32_t arg;                    /* TEXT8, TEXT: arena offset; CUSTOM: the caller's value */
 } op_t;
@@ -196,6 +196,41 @@ static HOT void draw_icon(const op_t *o, uint16_t *buf, int by, int a, int b, in
     }
 }
 
+/* A vertical gradient, c at row ox to bg at row oy (rows outside: the nearer end), dithered: each
+ * channel is worked out in RGB565's own steps with 4 more bits, and a 4 x 4 ordered pattern decides
+ * which way each pixel rounds, so 565's few steps between two dark colours don't show as bands.
+ * Both end colours come out exactly. */
+void display_grad_row(uint16_t pat[4], uint16_t top, uint16_t bottom, int gy0, int gy1, int y)
+{
+    static const uint8_t bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    int span = gy1 - gy0, t = y - gy0;
+
+    t = t < 0 ? 0 : t > span ? span : t;
+    for (int k = 0; k < 4; k++) {
+        unsigned d = bayer[(y & 3) * 4 + k], px = 0;
+
+        for (int s = 11; s >= 0; s -= s == 11 ? 6 : 5) {           /* red (11), green (5), blue (0) */
+            unsigned m = s == 5 ? 63u : 31u;
+            int c0 = top >> s & (int)m, c1 = bottom >> s & (int)m;
+            int v = (c0 << 4) + (span > 0 ? ((c1 - c0) << 4) * t / span : 0);
+
+            px |= (unsigned)((v + (int)d) >> 4 > (int)m ? (int)m : (v + (int)d) >> 4) << s;
+        }
+        pat[k] = (uint16_t)px;
+    }
+}
+
+static HOT void draw_grad(const op_t *o, uint16_t *buf, int by, int a, int b, int xa, int xb)
+{
+    for (int r = a; r <= b; r++) {
+        uint16_t *row = buf + (r - by) * DISPLAY_W, pat[4];
+
+        display_grad_row(pat, o->c, o->bg, o->ox, o->oy, r);
+        for (int x = xa; x <= xb; x++)
+            row[x] = pat[x & 3];
+    }
+}
+
 /* Rows by .. by+bh-1, columns cx0..cx1 of the list into buf (row r at buf + r * DISPLAY_W). */
 static HOT void render(uint16_t *buf, int by, int bh, int cx0, int cx1)
 {
@@ -240,6 +275,9 @@ static HOT void render(uint16_t *buf, int by, int bh, int cx0, int cx1)
             break;
         case OP_ICON:
             draw_icon(o, buf, by, a, b, xa, xb);
+            break;
+        case OP_GRAD:
+            draw_grad(o, buf, by, a, b, xa, xb);
             break;
         case OP_CUSTOM: {
             display_band_t c;
@@ -360,6 +398,18 @@ void display_fill_rect(int x0, int y0, int x1, int y1, uint16_t rgb565)
 
     if (o)
         o->c = rgb565;
+}
+
+void display_fill_grad(int x0, int y0, int x1, int y1, uint16_t top, uint16_t bottom, int gy0, int gy1)
+{
+    op_t *o = add_op(x0, y0, x1, y1, OP_GRAD, F_OPAQUE);
+
+    if (o) {
+        o->c = top;
+        o->bg = bottom;
+        o->ox = (int16_t)gy0;
+        o->oy = (int16_t)(gy1 > gy0 ? gy1 : gy0);
+    }
 }
 
 void display_hline(int x0, int x1, int y, uint16_t rgb565)

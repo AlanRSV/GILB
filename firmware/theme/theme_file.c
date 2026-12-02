@@ -176,6 +176,17 @@ static int apply_kv(theme_t *t, const char *k, int klen,
     MATCH_INT(radius)
     MATCH_INT(font_id)
 
+    /* the gradients' second colours: each also turns its gradient on (theme.h) */
+    if (key_eq(k, klen, "background2") || key_eq(k, klen, "header_bg2")) {
+        int hdr = k[0] == 'h';
+
+        if (parse_color(v, vlen, &num) != 0)
+            return 0;
+        *(hdr ? &t->header_bg2 : &t->background2) = (uint16_t)num;
+        t->grad |= (uint8_t)(hdr ? 2 : 1);
+        return 1;
+    }
+
 #undef MATCH_COLOR
 #undef MATCH_COLOR_AS
 #undef MATCH_INT

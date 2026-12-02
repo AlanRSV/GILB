@@ -64,6 +64,13 @@ typedef struct theme
     uint16_t warn;        /* warnings (amber)                            */
     uint16_t scroll;      /* scrollbar thumb                             */
 
+    /* Gradients (Look: Modern; a theme file's background2= / header_bg2=, which also set grad):
+     * the body fades from background at its top to background2 at the screen's foot (grad bit 0),
+     * the header from header_bg to header_bg2 (bit 1). Without them both are flat, as before. */
+    uint16_t background2;
+    uint16_t header_bg2;
+    uint8_t  grad;
+
     /* Layout metrics (px). Kept for the file format; the new UI's geometry
      * is fixed by DESIGN.md and does not read them. */
     int      spacing;     /* gap between elements                        */

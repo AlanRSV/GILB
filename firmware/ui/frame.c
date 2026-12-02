@@ -54,9 +54,19 @@ int ui_text(const font_t *f, int x, int base, int max_w, int align, const char *
     return w;
 }
 
+/* (The theme's gradients: every background and header fill comes through here, so a part redrawn
+ * alone matches the rest. theme.h: grad.) */
 void ui_fill(int x, int y, int w, int h, uint16_t c)
 {
-    if (w > 0 && h > 0)
+    const theme_t *t = T;
+
+    if (w <= 0 || h <= 0)
+        return;
+    if ((t->grad & 2) && c == t->header_bg && y < BODY_Y)
+        display_fill_grad(x, y, x + w - 1, y + h - 1, c, t->header_bg2, HDR_Y, HOLD_Y);
+    else if ((t->grad & 1) && c == t->background && y + h > BODY_Y)
+        display_fill_grad(x, y, x + w - 1, y + h - 1, c, t->background2, BODY_Y, DISPLAY_H - 1);
+    else
         display_fill_rect(x, y, x + w - 1, y + h - 1, c);
 }
 

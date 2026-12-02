@@ -112,6 +112,19 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   have); the shortcut chord only works VOL+ first (VOL- reads 0 on the ladder and hides VOL+): KEYS.md
   and the lock toast say so. Core A 512 MB: 3232 B free. The 8 GB + Programs build was 3128 B before
   this batch and probably drops under the 3072 floor now: check before the next 8 GB build.
+- **Build in WSL's own disk (the user, 2026-12-01):** the Windows checkout stays the one edited and
+  committed; `~/gilb-dev` is a copy that `rsync -a --delete` (excluding .git, build, archive) refreshes
+  before each build (script: the session's scratchpad `devsync.sh`, args `sim 8g 512m`). Three builds
+  took 78 s there against 22 min from `/mnt/c`, and timestamps are reliable (incremental builds).
+- **Gradients, A + B + dithering (2026-12-01; tested on the user's 8 GB player: looks good; not in a release yet):** theme keys `background2` (the body, rows
+  20..169, from background) and `header_bg2` (rows 0..18, from header_bg), each turning its gradient on
+  (`theme_t.grad` bits; theme_file.c). `ui/frame.c` `ui_fill` draws any background or header fill as
+  `display_fill_grad` (drivers/display.c `OP_GRAD`, 4x4 ordered dither in RGB565 steps,
+  `display_grad_row`), so partial redraws match; `ui/spectrum.c` draws its back from the same rows.
+  Older firmware skips the keys (flat). Core A: 8 GB 3912 B free (was 4316), 512 MB 3984 (was 4388);
+  RAM -4 B. Simulator photos `build/grad-shots/` (Aurora test theme: Home, Folders, Now Playing,
+  Lyrics, Up Next, Spectrum; Classic unchanged). GILB's Land (uncommitted): Colours › All 25 ›
+  Gradients, preview, lint, `test/gradients.test.js` (61 tests). Test image build/test-8g-grad (282B9D86...0AEA).
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.

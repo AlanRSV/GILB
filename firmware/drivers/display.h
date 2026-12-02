@@ -86,6 +86,12 @@ void display_fill_rect(int x0, int y0, int x1, int y1, uint16_t rgb565);
 /* Horizontal line, one pixel high (an opaque fill). */
 void display_hline(int x0, int x1, int y, uint16_t rgb565);
 
+/* A rectangle (inclusive) in a vertical gradient: top at row gy0 to bottom at row gy1, the rows outside
+ * those in the nearer colour (so any part of a screen-wide gradient matches the rest), dithered. */
+void display_fill_grad(int x0, int y0, int x1, int y1, uint16_t top, uint16_t bottom, int gy0, int gy1);
+/* Row y of that gradient: pixel x is pat[x & 3] (for a custom band op drawing over it). */
+void display_grad_row(uint16_t pat[4], uint16_t top, uint16_t bottom, int gy0, int gy1, int y);
+
 /* Whole screen in one colour: the list starts over (opaque, covers everything). */
 void display_clear(uint16_t rgb565);
 
