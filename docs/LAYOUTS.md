@@ -21,11 +21,13 @@ tested on the player.
 - Each Look (Settings › Display › Look) has a **Layout** setting: `Built-in`, or a file from
   `GILB/LAYOUTS/<name>.txt` on the internal storage. Modern and Retro remember theirs apart
   (`layout=` and `retro_layout=` in `GILB.CFG`).
-- `Built-in` is the Look's own layout, written in this same format (`ui/layout.c`): the screens look as
-  they did before layouts.
+- `Built-in` is the Look's own layout, written in this same format (`ui/layout_text.c`): Spine for
+  Modern, Ghost for Retro (since the redesign, 2026-12-02).
 - A file names only the screens it changes (`[np]`, `[list]`, `[header]`, `[question]`, `[slider]`,
-  `[info]`, `[lyrics]`, `[next]`, `[spectrum]`, `[eq]`, `[rename]`); the others stay the Look's
-  built-in.
+  `[info]`, `[lyrics]`, `[next]`, `[spectrum]`, `[eq]`, `[rename]`, `[idle]`); the others stay the Look's
+  built-in. A file with sections of its own but no `[header]` gets the header from before the redesign
+  (the built-ins' `[header20]`: 20 px, no boxes), so files written for it keep their geometry. The
+  built-in screens but idle are written for a 20 px header and move down under a taller one.
 - Settings › Display › Refresh themes reads the layout folder again too.
 
 ## The file

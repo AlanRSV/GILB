@@ -355,8 +355,9 @@ static int src_line(src_t *s, char *line, int cap)
     return any;
 }
 
-/* The sections of s (but those in skip: 1 [np], 2 [list], 4 [header]) into g_lay / g_lrow / g_lhdr;
- * returns the ones it had. */
+/* The sections of s (but those in skip: 1 [np], 2 [list], 4 [header], 16 [header20]) into g_lay / g_lrow /
+ * g_lhdr; returns the ones it had. [header20] is the built-ins' 20 px header, taken in place of their
+ * own [header] by a layout file with sections but no header (one written before the redesign). */
 static int s_want;                       /* the screen (LS_*) whose section parse() takes, 0: none */
 
 static int parse(src_t *s, int skip)
@@ -371,9 +372,12 @@ static int parse(src_t *s, int skip)
             *h = 0;                      /* (a comment: # at the start or after a space, not in quotes) */
         if (line[0] == '[') {
             sec = !strncmp(line, "[np]", 4) ? 1 : !strncmp(line, "[list]", 6) ? 2 : !strncmp(line, "[header]", 8) ? 4 :
+                  !strncmp(line, "[header20]", 10) ? 16 :
                   s_want && !strncmp(line, k_screens[s_want], strlen(k_screens[s_want])) ? 8 : 0;
             if (sec & skip)
                 sec = 0;
+            else if (sec == 16)
+                sec = 4;
             else if (sec == 8)
                 g_lscr_n = 0, g_lscr_row = 18, s_sstrn = 0;
             else if (sec == 1)
@@ -454,7 +458,7 @@ int lay_load(void)
         g_lay_key = -1;
         return 0;
     }
-    parse(&s, had);
+    parse(&s, had | (had && !(had & 4) ? 4 : 16));
     return 1;
 }
 
@@ -473,13 +477,13 @@ int lay_screen(int id)
     s_sstrn = 0;
     memset(&s, 0, sizeof s);
     if ((s.f = lay_open(look)) != NULL) {        /* (as lay_load: the theme's own, else the setting's) */
-        had = parse(&s, 7) & 8;
+        had = parse(&s, 23) & 8;
         fs_close(s.f);
     }
     if (!had) {
         memset(&s, 0, sizeof s);
         if ((s.mem = ap_lay_builtin(look)) != NULL)
-            parse(&s, 7);
+            parse(&s, 23);
         for (int i = 0; id != LS_IDLE && i < g_lscr_n; i++)
             g_lscr[i].y += g_hdr_h - 20;  /* (the built-ins are for the 20 px header: under a taller one) */
     }

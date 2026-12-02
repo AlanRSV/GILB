@@ -191,8 +191,14 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   screen; a layout's own sections stay as written), a question's list starts at LIST_Y + 43. Spine.txt's
   rows now say `on=text`/`on=accent` (the selected name was sel_text, unreadable on LCD). Rebuilt:
   7EA73689...3ED5, copied to the player with both layouts (2026-12-02). **The user: the USB disk screen
-  works now**, and Ghost looks right on the player. Ghost (step 5) needs room: candidates, toast/header drawing into
-  an overlay.
+  works now**, and Ghost looks right on the player. (Committed 00a1318.)
+  **Built-ins (committed, 2026-12-02, the user's "make them built-in"; tested on the player: looks right):** `ui/layout_text.c` Modern =
+  Spine, Retro = Ghost (made by the scratchpad's `mkbuiltin.py` from Spine.txt / Ghost.txt; the old
+  question, slider, info, spectrum, eq and rename sections kept; Spine's lyrics and next written 6 px
+  higher, since built-in screens move down by g_hdr_h - 20). `[header20]` holds the old header: a layout
+  file with sections but no `[header]` gets it (layout.c parse skip bit 16; lay_screen skips 23). Core A
+  unchanged (8 GB 3888, 512 MB 3980); layb 9368 of 12288 B. Simulator: `build/builtin-shots/` (modern,
+  retro, modern-old). Image `build/test-8g-builtin/HIFIEC90.IMG` (0C15C133...BEDB), on the user's 8 GB player. Next: GILB's Land's `src/builtins.gen.js` regenerated, then step 6 (its editor).
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.
