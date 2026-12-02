@@ -30,7 +30,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   on the player, and replies "Looks right", "All works" and so on.
 - **Commit straight to `main`, and only when the user says "Commit and push."** End every commit message with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Release v2026.12.01, both boards (the user, 2026-12-01; prepared, not published yet):** the 512 MB board is
+- **Release v2026.12.01, both boards (the user, 2026-12-01; published 2026-12-01):** the 512 MB board is
   out of beta; one release with `HIFIEC90.IMG` (SHA-256 FE16C956...2F722) and `MINIV900.IMG` (B6A6D013...4329),
   `CJK.BIN`, `OFL.txt`, built clean from 0bfe80d in a WSL clone (`~/gilb-rel`; 8 GB 4316 B free, 512 MB 4388),
   copied with the notes to `build/release-2026.12.01/`. 8 GB as Latest; the early beta (v2026.11.27-early-2) and
@@ -62,7 +62,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   `sdout`; passed (mounted 1.4 s after sdin, the library found it; normal pin path and no-card runs fine).
   Sent to Nya and arcmlr as build/test-512m-sd/MINIV900.IMG (SHA-256 6B1A9125...A30F); confirmed.
   The 8 GB + Programs build had 4 B to spare. It is dev only now (below), so that does not block.
-- **Base 8 GB test image with every current fix (2026-11-30, not released):** a fresh clone of 3ddfcaa in
+- **Base 8 GB test image with every current fix (2026-11-30; superseded by v2026.12.01):** a fresh clone of 3ddfcaa in
   WSL (`~/gilb-8g`), `make cfw-img BOARD=8g REVERSE_LISTS=1` with stock 4.0.0's HIFIEC40.IMG:
   `build/test-8g-fixes/HIFIEC90.IMG`, SHA-256 A2F25B3F...957B3D. Core A **3100 B free, 28 above the
   3072 floor** (RAM 508 B free): F2 (30-50 B) would not fit without the core A cleanup batch. It has the
@@ -124,7 +124,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   committed; `~/gilb-dev` is a copy that `rsync -a --delete` (excluding .git, build, archive) refreshes
   before each build (script: the session's scratchpad `devsync.sh`, args `sim 8g 512m`). Three builds
   took 78 s there against 22 min from `/mnt/c`, and timestamps are reliable (incremental builds).
-- **Gradients, A + B + dithering (2026-12-01; tested on the user's 8 GB player: looks good; not in a release yet):** theme keys `background2` (the body, rows
+- **Gradients, A + B + dithering (2026-12-01; tested on the user's 8 GB player: looks good; in v2026.12.02):** theme keys `background2` (the body, rows
   20..169, from background) and `header_bg2` (rows 0..18, from header_bg), each turning its gradient on
   (`theme_t.grad` bits; theme_file.c). `ui/frame.c` `ui_fill` draws any background or header fill as
   `display_fill_grad` (drivers/display.c `OP_GRAD`, 4x4 ordered dither in RGB565 steps,
@@ -141,7 +141,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   Gradient / Outline, the bottom colour, the highlight line), preview, lint; the colour spots skip the
   extras (they crashed on a gradient's foot colour). 62 tests. Tested on the user's 8 GB player
   (build/test-8g-rows, 7F566EDA...393A): looks good. Not in a release yet.
-- **Idle screen, steps 1-3 (2026-12-01; the user's design; steps 1-2 tested on the user's 8 GB player, not in a release):** a clock face while nothing plays (paused
+- **Idle screen, steps 1-3 (2026-12-01; the user's design; steps 1-2 tested on the user's 8 GB player; in v2026.12.02):** a clock face while nothing plays (paused
   counts): at start-up (also over a resumed folder: the user's choice; Folders still opens there), on waking the screen (playing: straight to
   Now Playing), and on BACK at Home; any key opens Home. Settings > Display > Idle screen (On by default,
   `idle=` in GILB.CFG). Drawn from a layout section `[idle]` (fields clock, date, battery, song; LS_IDLE,
@@ -376,25 +376,29 @@ If GILB won't start, the player shows "USB recovery (boot ROM)". Ask the user to
 
 ## State of the to-do list
 
-Everything is committed and pushed. The last change is **0c8b748** (Programs API 6 and the Doom
-fixes, 2026-11-27), also the last firmware change; Echo Library's is **27dcbc2** (fits phone screens; Chrome on Android can open folders, untested), before it **d4f98ee** (playlist CSVs with a "Song" column and
-m:ss lengths, in its importer and the Nicotine+ plugin; the plugin copy in `%APPDATA%\nicotine\plugins` is updated). That build: core A 3356 B free (floor 3072), RAM 564 B free, the prg overlay 8224 of 12288 B;
-`DOOM.APP` 112664 B (113540 of 114688 B memory).
+Everything is committed and pushed (2026-12-02). The last firmware change is **a0177e7** (the idle screen keeps
+the body gradient when header and background are one colour); the release is built from **953e7f7**. 8 GB
+release build: core A 3880 B free (floor 3072), RAM 564 B free; 512 MB 3972 free, RAM 600. GILB's Land's last
+change is **1733143** (gallery covers); Echo Library's is **a96b599** (its theme and layout editors moved to
+GILB's Land).
 
-Releases on GitHub (AlanRSV/GILB), since 2026-11-28 three: **v2026.11.25** (Latest, 8 GB); pre-releases
-**v2026.11.28-512m-beta2** (the 512 MB board, from 1d0567f, `REVERSE_LISTS=1 SWAP_VOLUME=1`: the
-screen-off gap fix, sharp covers, the FLAC point by default for 24/192, POWER wakes in USB DAC mode;
-`MINIV900.IMG` SHA-256 8990CC1A5C3509A4F197FF611A7899F148623E06D47270824FA11D7A3D57FFDF, built clean into
-`build/release-512m/`; its notes describe the keys and say the 24/192 fix awaits the tester's confirmation)
-and the one below. The user had the older ones removed (2026-11-28): the releases v2026.11.26-512m-beta,
-v2026.11.26-early, v2026.11.27-early and v2026.11.28-512m-beta are deleted, their tags kept. Issues #2 and
-#3 have a comment pointing to beta 2. Doom is zipped as `DOOM-GILB.zip` (GitHub refuses `.APP` files; no WAD and no songs, which can't
-be shared). **v2026.11.27-early-2** (2026-11-27, from a039128): Programs
-API 6, Doom at 224 MHz and its fixes (`HIFIEC90.IMG` SHA-256
-2AC936DEB0EFB67005E562C61192A5D2DB70F31C46B3C89DF5D81F3ED6D00BBD). Early betas are built by hand:
-`release/build.sh`'s steps with `PROGRAMS=1` into `build/release-early/`, Doom zipped with PowerShell's
-`Compress-Archive` (WSL has no `zip`), the notes edited from the previous early beta's. The site lists
-the early betas newest first.
+Releases on GitHub (AlanRSV/GILB): **v2026.12.02** (Latest, both boards: the new look Spine / Ghost, the idle
+screen, gradients, more layout options; tested on the user's 8 GB player, the 512 MB image only in the
+simulator), **v2026.12.01** (both boards; the 512 MB board out of beta) and **v2026.11.25** (the first, 8 GB
+only). Every beta and early-beta pre-release is deleted (tags kept). Each release is also posted in Discord's
+#8gb-builds and #512mb-builds with its files; the previous post is marked "⚠️ Replaced" with a link to the new
+one. Early betas (Programs, Doom) were built by hand: `release/build.sh`'s steps with `PROGRAMS=1`, Doom
+zipped as `DOOM-GILB.zip` (GitHub refuses `.APP`; no WAD, no songs: they can't be shared).
+
+**How to release:** commit; in the WSL clone `~/gilb-rel`, `git pull --ff-only origin main`, then
+`sh release/build.sh` and `BOARD=512m sh release/build.sh` (`build/release/`, `build/release-512m/`); copy
+both images, `CJK.BIN` and `OFL.txt` to `build/release-<date>/` with `NOTES.md` (the previous release's,
+edited: commit and SHA-256s; one line per paragraph, since GitHub keeps line breaks); check both boards in
+the simulator (`make sim BOARD=8g REVERSE_LISTS=1`, `BOARD=512m`; without `REVERSE_LISTS=1` key scripts go
+the wrong way); the user flashes the 8 GB one; on the user's yes, `gh release create <tag> -R AlanRSV/GILB
+--target <full 40-char hash> --title "GILB <date>: both boards" --notes-file NOTES.md --latest` with the four
+files (a short hash is refused), and the Discord posts on the user's word. The download site picks up the
+new release by itself.
 
 Done and confirmed on the device (2026-11-26 and 27, newest first):
 
@@ -476,190 +480,45 @@ Dropped or set aside:
   copying, crash-safe settings (already safe), key timing step 2, screen tearing.
 - **Hardware decoding:** closed. The FFT output can't be read back. The FLAC block stays on.
 
+Shipped since (in v2026.12.01 or v2026.12.02, newest first), details in the bullets near the top:
+
+- v2026.12.02: the new look (Spine, Ghost, built in), the idle screen and its photo, gradients and row
+  styles, the new layout options, the idle-screen gradient fix (a0177e7); the site's "The looks" section
+- v2026.12.01: bundles stay together (rule A, 40d202e) and show in Settings › Display › Look (0477e00);
+  GILB/LOOK.TXT (GILB's Land saves a bundle and the player switches to it); themes listed again after a
+  USB session (F2, 2f25cd4); theme names of 24+ bytes skipped (F1, fb26613); core A cleanup items 1-5
+  (40d202e, study in `build/reports/CORE_MEMORY_STUDY.md` 4.1; items 6-9 and the medium ones stay there); a
+  card pulled from a slot whose pin still reads "in" is noticed (40d202e); sharp 112 x 112 covers (8d699cd);
+  24/192 FLAC without stutter (the FLAC point by default); the 512 MB screen-off gap (`config_save_idle`,
+  `queue_due_poll`); POWER, MENU and BACK wake the screen in USB DAC mode
+- GILB's Land: every phase of `gilbs-land/docs/PLAN.md` is built and live
+  (https://gilbs-land-production.up.railway.app, Railway project `gilbs-land`, a push to main deploys):
+  editor, Gallery, uploads with Discord sign-in, approvals with buttons in #gallery-queue, "How to share",
+  the colour check, the shared upload sheet and gallery covers. Local test server: launch config
+  `gilbs-land-auth-test` (port 3004, built in `~/gl-build`); tests `npm test` in WSL with
+  `~/.local/node/bin`
+
 Still open:
 
-- **Test the base 8 GB image on a player (the user: "hold it for now", 2026-11-30):**
-  `build/test-8g-fixes/HIFIEC90.IMG` (every current fix; details in the 8 GB bullet near the top). On the
-  user's 8 GB player check what the simulator can't: 24/192 FLAC plays without stutter, POWER wakes the
-  screen in USB DAC mode, the player starts normally (the storage chip's start-up). Then it can replace the
-  8 GB beta on GitHub, Discord (#8gb-builds) and the site, with the user's go.
+- **512 MB board, the new look on a real player:** only checked in the simulator; waiting on testers
+  (#512mb-builds post asks them).
+- **Layout picker:** while a bundle's own layout is shown, Settings › Display › Layout still marks the
+  setting's layout (rule A's leftover).
+- **USB DAC screen:** the only screen still hand-drawn (its overlay holds the window, and it needs covers and
+  badges the resident drawer lacks). Resident code has about 800 B above the floor: anything sizeable must
+  go into an overlay or replace resident code.
+- **Doom (beta only, set aside):** E1M2 runs at 7 to 12 fps (most frame time is drawing; WAD reads take 2 to
+  4 s of every 10): fewer storage requests or pre-built level packs (the user's "compiling levels like
+  shaders") would help; E1M6 may not fit the level cache (Doom stops with a message); save games untested.
+- **Programs (beta only):** the player's own menus from the PC keyboard (only programs get it); the 512 MB
+  board with Programs never built or tested.
+- **Second Echo Mini (optional):** on GILB (941a0a0's image) since 2026-11-25; run its self-test, copy
+  `GILB/CJK.BIN` to it, update it to the current release.
+- **Host tests:** `test_text.c:512` (the fonts blob count) fails on clean HEAD; the tag tests need `lame` in
+  WSL; this checkout's `run_tags.sh` has CRLF ends (run host tests in a WSL clone).
 
-- **Next firmware batch, item 1: bundles stay together (the user's rule A, 2026-11-30), committed 40d202e, not in an image yet:**
-  `ui/layout.c` (lay overlay): a theme with a layout file of its own name (GILB/LAYOUTS/<theme>.txt, as GILB's
-  Land saves a bundle) brings that layout, whatever the Layout setting; the setting is the layout of the
-  themes without one. `lay_open(look)` tries the theme's name, then the setting's; `lay_load`'s key hashes
-  both names; `lay_screen` makes the same choice (no RAM: no stored name). Core A unchanged (8 GB 3100 B
-  free, 512 MB 3164; RAM unchanged); the lay overlay 10852 -> 10936 B. 8 GB simulator (`build/bundle-rule-a/`,
-  photos sent): layout=Other + Classic -> Other; theme Dusk (a bundle) -> Dusk's layout; theme Plum (no
-  layout file) -> Other; the Theme picker previews Dusk and picking it keeps `layout=Other` in GILB.CFG
-  while showing Dusk's; BACK out of the picker -> Classic + Other. Not yet: the Layout picker still marks
-  the setting's layout while a bundle's is shown. Host tests: theme and dirty-rect tests pass;
-  `test_text.c:512` (the fonts blob count) fails on clean HEAD too, and the tag tests need `lame` in WSL;
-  this checkout's `run_tags.sh` has CRLF ends (run host tests in a WSL clone).
-
-- **Next firmware batch: bundles in Settings › Display › Look (agreed 2026-11-30, mockup sent), committed 0477e00,
-  not in an image yet:** `ui/screens.c` kind `S_LOOK`: Look opens a list: Modern, Retro, then each theme of either
-  Look with a same-named layout file (`look_list`: `lay_list()`'s names against `theme_name_look`, up to
-  LAY_FILES; entry = look << 7 | theme index). Scrolling previews (`look_pick`, from the themes as they
-  were, so a preview changes nothing else), PLAY saves, BACK restores look and both themes. Picking
-  Modern/Retro while that Look's bundle is on goes to its first theme. `g_lay_own` (set in `ui/layout.c`
-  lay_open, rule A) makes the Look and Layout rows show the bundle's name. No section header and no
-  Modern/Retro tags (the list is just names). Cost: resident code 532 B (8 GB 5232 -> 4664 free with the
-  Layout-row fix; 512 MB 4736), RAM 12 B (8 GB 624 free). 8 GB simulator photos in `build/bundle-look/`
-  (Modern bundle Dusk, Retro bundle Glow, theme Plum without a layout, layout Other): list, previews,
-  Dusk picked (Look/Theme/Layout: Dusk; Now Playing in Dusk's layout; GILB.CFG `theme=Dusk`,
-  `layout=Other` kept), previewing Glow then picking Dusk leaves `retro_theme` alone, BACK restores, Dusk
-  then Modern -> Classic + Other.
-
-- **GILB's Land (theme gallery):** the plan is `gilbs-land/docs/PLAN.md`. **Phase 2 done 2026-12-01** (after the
-  user's player test): Echo Library's theme and layout editors, their modules, tests and its copy of the plan
-  are gone; its Themes page and start button link to GILB's Land; the GILB download site has a "Make it
-  yours" section linking both; README, docs/LAYOUTS.md point to GILB's Land. Done since: phase 3's gaps,
-  F1, F2, phase 6 (through GILB/LOOK.TXT).
-  **Phase 4 (the Gallery) done and live 2026-12-01 (gilbs-land a158772).** **Phase 5 (uploads) pushed
-  2026-12-01 (gilbs-land e322a3e):** tested end to end against a stand-in Discord (launch config
-  `gilbs-land-auth-test`, port 3004, built in `~/gl-build`: Vite stalls on /mnt/c); not yet tried with real
-  Discord on the live site. The Discord app needs the redirect `<site>/auth/discord/callback`. **The user
-  tested phase 5 live 2026-12-01: works.** **Phase 7 (How to share, `#how-to-share`) pushed 2026-12-01
-  (gilbs-land e15e14d).** **Phase 5b (Approve / Reject buttons in #gallery-queue) pushed 2026-12-01
-  (gilbs-land 65e6ef2):** off until Railway has DISCORD_BOT_TOKEN, DISCORD_PUBLIC_KEY and
-  DISCORD_QUEUE_CHANNEL_ID, the bot is in GILB Testers with access to #gallery-queue, and the app's
-  Interactions Endpoint URL is `<site>/discord/interactions`. **Set up and tested by the user 2026-12-01:
-  works.** The bot is a second Discord app (id 1577403456401055744: its token, public key and endpoint);
-  sign-in stays on the first (1577377957763223602). Every phase is built and live. Next steps, in order: (1) (done),
-  filters, search, a detail view, Remix, Download, Add to player; (2) phase 5, uploads: Discord sign-in,
-  the cap, the approval page, #gallery-queue and #theme-gallery (the user makes both channels and the
-  "Theme maker" role, and pastes the webhook URLs and ids into Railway); (3) phase 7, the "How to share"
-  page; (4) phase 5b (optional), Approve/Reject buttons in Discord. **Phase 1 done and live 2026-11-30** (gilbs-land 523a65b, local
-  folder `C:\Users\loy\Documents\GitHub\gilbs-land`, 38 tests, `npm test` in WSL with ~/.local/node/bin):
-  https://gilbs-land-production.up.railway.app (Railway project `gilbs-land`, service id
-  812bf596-7b39-4e8c-8338-a4aa82d69428). The service follows the repo's main branch (connected
-  2026-11-30): a push deploys. The user (2026-11-30): phase 2 (removing Echo Library's theme code) waits
-  until a bundle saved from GILB's Land has been tried on a player. **Done 2026-12-01: the user saved a bundle from GILB's Land to the 8 GB player (image 6F63A815, LOOK.TXT) and it worked: phase 2 may start.** **Phase 3 (the bundle editor) built and live 2026-11-30 (gilbs-land
-  bc1e758)**; see gilbs-land docs/PLAN.md "Progress". Launch config `gilbs-land` (port 3002).
-  Settled: its own site and repo; the theme and layout editors move
-  out of Echo Library; CC0; Discord sign-in, GILB Testers members only, 2 uploads each unless the
-  "Theme maker" role; each upload is a bundle (theme + layout, edited together, saved as separate
-  files); the user approves every upload; a webhook posts approved ones to #theme-gallery; starters
-  are the built-in themes. Firmware items: F1 the 23-byte theme name bug (viz overlay), F2 rescan
-  themes after USB so install can select the theme (30-50 B of core A).
-
-- **Next firmware batch, item 2: core A cleanup items 1-5 (the user's pick, 2026-11-30), committed 40d202e,
-  not in an image yet** (study: `build/reports/CORE_MEMORY_STUDY.md` 4.1): (1) `-Wl,--sort-section=alignment` in
-  `firmware/ap.mk`; (2) FW_CODE LENGTH 0x27900 (ends at the fonts window, 0x03077900, unchanged);
-  (3) `ppm()` in `services/cpuclk.c` with unsigned math (`__aeabi_ldivmod` gone); (4) the USB DAC page
-  (`dac_*`, `pg_dac`) in the usbdac overlay: resident code compares with `g_dac_page` (nav.h), set by
-  `usb_dac_session` around the page (RAM +4 B); (5) `k_psteps` without names (they are a comment table in
-  `drivers/clock_rknanoc.c`); the logs give the step's number, CRU offset and mask
-  (`clock_periph_step_reg`). Core A free, before -> after: base 8 GB 3100 -> **5368** (RAM 508 -> 640),
-  512 MB 3164 -> **5436** (RAM 540 -> 672), 8 GB + Programs -> 5296; usbdac 7644 -> 8656 of 14336.
-  8 GB simulator: Now Playing and the Theme picker draw byte for byte as before (only the clock differs),
-  playback, POWER screen off/on, the SD card fix; service host tests pass (applied in ~/gilb-8g).
-  **On the player:** a USB DAC session (its screen, keys, volume, leaving it), a normal start (items 1, 2),
-  the FLAC point's first play (item 5's log line). Items 6-9 and the medium ones stay in the report.
-- **Next firmware fix batch, item 3: a card pulled from a slot whose pin still reads "in" (Nya, #bug-reports
-  2026-11-30, ECHOLOG_7.TXT), committed 40d202e, not in an image yet:** the card stayed mounted, the library kept its songs,
-  Refresh failed (`lib: SD indexing stopped: the walk failed (I/O)` x7). Now `sdcard_tick` asks a mounted
-  card for its status every 2 s (`sd_alive()`, CMD13, `drivers/emmc_rknanoc.c`; the simulator's answers
-  while its image is open); two silences in a row: "sd: the card stopped answering (pulled)", then the
-  usual removal. Simulator (`--cd-stuck`, sdin / sdout / sdin): removed 1.4 s after the pull, the library
-  back on Internal, the card found again when put back. +136 B resident (8 GB 5232 free, 512 MB 5304), +4 B
-  RAM. Her second "bug" (the card found without a refresh) is the SD fix working as meant.
-- **Next firmware batch, item 4: F1, the 24-byte theme name (GILB's Land phase 0, 2026-11-30), committed fb26613,
-  not in an image yet:** `theme/theme_store.c` `found()` skips a theme file whose name (without .txt) is 24 bytes or
-  more, as `ui/layout.c` does for layouts; before, it was listed cut to 23 and failed to load (the picker
-  kept the previous theme's colours). Also `theme/theme_file.c`'s header example: comments on their own
-  line (a comment after a value was always refused). The viz overlay only: core A unchanged (8 GB 4664,
-  512 MB 4736 free). 8 GB simulator (`build/f1-theme-names/`, before and after on the same image): a 23- and
-  a 24-character file; before, both listed and the 24 one did not load; now only the 23 one, and it loads.
-  Host theme test passes.
-- **Next firmware batch, item 5: F2, themes listed again after a USB session (GILB's Land phase 6,
-  2026-11-30), committed 2f25cd4:** `startup/ap_ui.c` `usb_session`: after a session that wrote, both theme
-  lists are read again (`theme_relist()`, `theme/theme.c`) before GILB.CFG is read again, and the themes in
-  use are found again by name; GILB.CFG's first line is now `# GILB settings 2: key=value` (config.c), the
-  marker GILB's Land reads (`cfgSelectsThemes`) before it sets `theme=` for a theme file it just copied.
-  +192 B resident (8 GB 4472 free). Simulator: new script command `usbdisk CMD` (sim_hw.c / sim_main.c: a
-  cable in; the next USB disk session runs CMD on the images, then ejects); with F2 a theme copied in the
-  session and named in GILB.CFG is on right after it, with F2 off the player stays on Classic.
-  **8 GB image with the whole batch (rule A, Look list, cleanup 1-5, pulled card, F1, F2):**
-  `build/HIFIEC90.IMG`, SHA-256 2D1705FF...AA76, copied to the user's 8 GB player (F:\HIFIEC90.IMG) on
-  2026-11-30 for the user's GILB's Land test (built in this checkout, not a clean clone).
-- **Next firmware batch, item 6: GILB/LOOK.TXT (2026-12-01), committed with this note, not in a release yet
-  (pushed on the user's word):** the user's test: GILB's Land could not save GILB.CFG,
-  Chrome's File System Access refuses that name ("Name is not allowed") and hides it from listings, so the
-  site saw no F2 marker either. Now the site writes GILB/LOOK.TXT (look=, theme=/retro_theme=,
-  layout=/retro_layout=, an empty layout= is Built-in; gilbs-land 7070823, live) and the firmware, after a
-  USB disk session that wrote, once the theme lists and GILB.CFG are read again, applies it
-  (`config_look_file`, lay overlay, only those keys; `apply_text` shared with `config_load`), deletes it,
-  applies the theme and saves GILB.CFG (`startup/ap_ui.c`, gate `ap_config_look`). +156 B resident (8 GB
-  4316 free, 512 MB 4388). Simulator (`usbdisk`): the player ends on the bundle, LOOK.TXT gone, GILB.CFG
-  saved with theme= and layout=. 8 GB image `build/HIFIEC90.IMG` SHA-256 6F63A815...E131 copied to the
-  user's player (F:) 2026-12-01. The F2 GILB.CFG marker stays (harmless; nothing reads it now).
-- **512 MB tester (issue 2 follow-up, 2026-11-27):** a gap in the music on screen-off. The first guess
-  (core A dropping to 48 MHz) was wrong: the tester's second log shows the underrun at "queue: saved", before
-  the clock change, also with A kept at 96. Cause: `ap_screen(0)` saved GILB.CFG and QUEUE.BIN at once
-  (0.15-0.55 s of storage), starving 24-bit tracks' 64 KiB input ring. **Fixed and committed** in
-  `firmware/startup/ap_ui.c`: while playing, both wait for the pause (`config_save_idle`, `queue_due_poll`);
-  the power.c clock change was reverted. Image `build/test-512m/MINIV900.IMG` (SHA-256 7D268E59...0CD, 3464 B
-  free); the tester confirmed the blip is gone (2026-11-28). Still open: 24/192 FLAC underruns every few
-  seconds on the 512 MB board without any screen-off (123 in 2 min in their 2026-11-28 log): the card read
-  can't keep up with a 64 KiB ring. Their "less bass than stock": stock 512 MB and 8 GB write the same DAC
-  registers as GILB (no change needed).
-- **Sharp covers (2026-11-28; GILB 8d699cd, Echo Library 233135a; not on Railway's check yet):** Now Playing reads `cover112.rgb` (112 x 112, 25,088 B)
-  row by row from the file as the screen is drawn (`ui/layout.c` cover_band; no RAM buffer), else the
-  56 x 56 `cover56.rgb` at 2x. `ui/screens.c` keeps the 56 one in RAM (the grid, the no-overlay fallback) and
-  only the 112 one's ref (`g_np_cover_hi`, `g_np.cover` bit 1). Retro's 84 px cover uses the 112 one too.
-  `tools/make_covers.py` and Echo Library (`covers.js` COVER_FILES, `coverart.js` writeCovers; a folder
-  without cover112.rgb counts as missing) write both. `sim/sim_hw.c` got a `programs_run` stub (the sim
-  didn't link since Programs). Simulator captures in `build/cover-shots/`. Images: 512 MB
-  `build/test-512m-covers/MINIV900.IMG` (`REVERSE_LISTS=0`, SHA-256 3D1CDE3A...56ED, 3356 B free); 8 GB with Programs
-  `build/HIFIEC90.IMG` (29892DD5...D86B, **3176 B free**, 104 above the floor, -180 B). Not run on a player yet.
-  Their "USB DAC plays 24/44.1 as 48": the host picked 48 kHz (GILB offers 44.1 to 192); a host setting.
-
-- **Doom:** E1M2 runs at 7 to 12 fps (most frame time is drawing; WAD reads take 2 to 4 s of every 10):
-  fewer storage requests or pre-built level packs (the user asked about "compiling levels like
-  shaders") would help; E1M6 may not fit the level cache (Doom stops with a message), save games
-  untested.
-- **Programs:** the player's own menus from the PC keyboard (only programs get it); the 512 MB board with
-  Programs never built or tested.
-
-- **Layouts:** done but for the USB DAC screen, which stays hand-drawn (its overlay holds the window, and
-  it needs covers and badges the resident drawer lacks). Resident code has 920 B above the floor:
-  anything sizeable must still go into an overlay or replace resident code.
-
-- **First public release** (the user's current goal). Done: no stock fonts in the image (173aabe), our own
-  header (941a0a0), a clean first install through the stock updater (second player). Prepared
-  2026-11-25 (b0c21ea):
-  1. Boards: **8 GB only** (`HIFIEC90.IMG`); the README and notes say 512 MB is untested and not released.
-  2. Licenses: `THIRD_PARTY.md` (every decoder and font, its license and license file);
-     `release/OFL.txt` (Fusion Pixel's header + SIL OFL 1.1, shipped beside `CJK.BIN`). Fusion Pixel's
-     header is from its repo's `LICENSE-OFL` (no Reserved Font Name).
-  3. README: 8 GB releases, a Download pointer (GitHub Releases, `site/`), the QEMU suite described as
-     ReChord's and unpublished (GILB tests with host tests, the simulator and the players), CJK.BIN,
-     Retro's themes, layouts, known limits, `THIRD_PARTY.md`.
-  4. `release/build.sh` (run in WSL from the repo root: `sh release/build.sh`) does a clean 8 GB build
-     with `REVERSE_LISTS=1` and no `FONT_IMG`, and puts `HIFIEC90.IMG`, `CJK.BIN` (from `build/CJK.BIN`),
-     `OFL.txt` and `SHA256SUMS.txt` in `build/release/`. The image's header carries the commit's short hash, so
-     **rebuild after the release commit** and put that commit and the SHA-256s into `release/NOTES.md`
-     (the draft notes: `COMMIT`, `SHA_IMG`, `SHA_CJK` placeholders). A trial build on 45a8a0f plus these
-     uncommitted docs: 3992 B free; CJK.BIN's SHA-256 94AF030E060984F7582B92C83755B86653BD5E3B4EB378267D610455C83105E6
-     (it doesn't change between builds).
-  5. **Done 2026-11-25.** Committed b0c21ea, rebuilt (`HIFIEC90.IMG` SHA-256
-     C8B53D6E8C3FBAE934182206962AAE3120643E7B812468B0A3812039E5DF17DF), flashed ("All works"), published
-     as GitHub release **v2026.11.25** (tag on b0c21ea; `HIFIEC90.IMG`, `CJK.BIN`, `OFL.txt`; GitHub's
-     digests match), and the user deployed `site/` on Railway: https://gilb-production.up.railway.app
-     (checked: shows the release, its SHA-256 and the extra files). Release notes must not be
-     hard-wrapped: GitHub keeps each line break (`release/NOTES.md` has one line per paragraph).
-  - Next releases: commit, `sh release/build.sh` in WSL, fill `release/NOTES.md`'s placeholders into
-    `build/release/NOTES.md`, the user flashes it, then a new release with `gh release create <tag> --target <commit>
-    --title ... --notes-file build/release/NOTES.md build/release/{HIFIEC90.IMG,CJK.BIN,OFL.txt}` (the GitHub
-    CLI is installed and signed in since 2026-11-25; in Git Bash it may need
-    `PATH="$PATH:/c/Program Files/GitHub CLI"`). Publishing needs the user's yes.
-
-- **Second Echo Mini:** on GILB (941a0a0's image) since 2026-11-25; optional: run its self-test, copy
-  `GILB/CJK.BIN` to it.
-
-- **docs/:** sorted 2026-11-25: 32 files kept (those the README, this file or the code cite); 435 moved to
-  `archive/docs/` (the stock decompile, RE plans, SDK-era status), listed in `archive/README.md`.
+Notes kept: `docs/` was sorted 2026-11-25 (32 files kept; 435 in `archive/docs/`, listed in
+`archive/README.md`). Their "USB DAC plays 24/44.1 as 48" (512 MB tester) was the host's choice; "less bass
+than stock": stock writes the same DAC registers as GILB.
 
 The list is now driven by the user's own ideas (their to-do memory has the history). Ask what they want next.
