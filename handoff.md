@@ -36,6 +36,12 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   copied with the notes to `build/release-2026.12.01/`. 8 GB as Latest; the early beta (v2026.11.27-early-2) and
   the 512 MB beta 2 pre-releases removed (tags kept). The download site shows both boards from the release
   and one "Beta" section for any pre-release (site/public); README updated.
+- **Release v2026.12.02 (started 2026-12-02, not published):** images in `build/release-2026.12.02/` were built
+  from 5ef4e5e (8 GB flashed, the user: "Looks right"), but are now **stale**: a0177e7 fixes the idle screen
+  (frame.c: a whole-screen fill in the header's colour took the header gradient when header = background, as in
+  the user's Chainsaw theme). Next: rebuild both boards in `~/gilb-rel` from a0177e7 or later, new hashes and commit
+  in NOTES.md, the user flashes the 8 GB one, then publish on their yes. a0177e7 also adds the site's "The looks"
+  section (Modern / gradient / Retro amber, shots from the simulator with generated covers, `build/site-shots/`).
 - **Keys for the next releases (the user, 2026-12-01): both boards `REVERSE_LISTS=1 SWAP_VOLUME=0`** (VOL-
   moves up in lists, VOL+ louder: as the user's own player and v2026.11.25; `release/build.sh` already does
   this). This changes the 512 MB beta's lists from stock's direction; the user waits for testers' feedback.
