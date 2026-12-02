@@ -208,7 +208,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   header panel: height, title place, list count, toasts, boxes and frames). `src/gallerylint.js`: `height`
   lines, [header20], the 4095-byte cap raised to 16384 (the player streams the file; docs/LAYOUTS.md
   fixed). 70 tests pass; checked in the browser (port 3004 test server, ~/gl-build): Spine and Ghost lists,
-  Ghost's Now Playing, header height.
+  Ghost's Now Playing, header height. Then (gilbs-land 6f5e9af): the idle photo's Zoom (1-4x), "In the theme's colours" (an option: brightness from the darker to the lighter of background and text, faded toward the background) and a link to it from the Idle screen tab.
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.
