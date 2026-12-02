@@ -3,9 +3,17 @@
  */
 #include "icons.h"
 
+_Static_assert(sizeof(icon_t) == 26, "tools/icons_bin.py writes icon_t as 26 bytes");
+
+#if defined(RECHORD_AP_BUILD) && !defined(RECHORD_SIM)
+const icon_t *g_icons;                 /* (drivers/text_load.c) */
+#else
+const icon_t *g_icons = icon_table;
+#endif
+
 int icon_width(int id)
 {
-    return id >= 0 && id < ICON_COUNT ? icon_table[id].w : 0;
+    return id >= 0 && id < ICON_COUNT ? (g_icons ? g_icons[id].w : 12) : 0;
 }
 
 int icon_draw_band(int id, uint16_t *band, int band_y, int band_h, int x, int y, uint16_t color)
@@ -15,7 +23,9 @@ int icon_draw_band(int id, uint16_t *band, int band_y, int band_h, int x, int y,
 
     if (id < 0 || id >= ICON_COUNT)
         return 0;
-    ic = &icon_table[id];
+    if (!g_icons)
+        return 12;
+    ic = &g_icons[id];
     if (!band || band_h <= 0)
         return ic->w;
     r0 = y > band_y ? 0 : band_y - y;

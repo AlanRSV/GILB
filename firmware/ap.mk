@@ -65,8 +65,9 @@ AP_DRIVER_SRCS := \
   firmware/drivers/text.c \
   firmware/drivers/text_load.c \
   firmware/drivers/icons.c \
-  firmware/drivers/fonts/fonts_s8.c \
-  firmware/drivers/fonts/icons_data.c
+  firmware/drivers/fonts/fonts_s8.c
+# (firmware/drivers/fonts/icons_data.c: the image's "icons" module now, tools/icons_bin.py; the simulator
+#  and the host tests still link it)
 
 # Services: settings/log/input + the target fs backend (same set as
 # $(SERVICES_TARGET_SRCS) in firmware/services/services.mk).

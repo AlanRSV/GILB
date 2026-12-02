@@ -211,12 +211,19 @@ TEXT_FONTS_MAX := 99840
 STOCK_IMG ?= stock/3.7.0/ECHO MINI V3.7.0/HIFIEC37.IMG
 # FONT_IMG (optional): stock's bitmap fonts copied into the image. Nothing reads them since GILB's fonts
 # module; images shared with others leave them out (they are Snowsky's, 2026-11-25).
-cfw-img: $(CFW_ELF) $(COREB_BINS) $(TEXT_FONTS)
+# The icons (firmware/drivers/fonts/icons_data.c) as a module of their own, loaded after the fonts
+# (drivers/text_load.c): out of core A's code since 2026-12-01.
+ICONS_BIN := $(CFW_BUILD_DIR)/icons.bin
+$(ICONS_BIN): firmware/drivers/fonts/icons_data.c tools/icons_bin.py
+	@$(MKDIR_P) $(dir $@)
+	$(PYTHON) tools/icons_bin.py $< $@
+
+cfw-img: $(CFW_ELF) $(COREB_BINS) $(TEXT_FONTS) $(ICONS_BIN)
 	@test $$(wc -c < $(TEXT_FONTS)) -le $(TEXT_FONTS_MAX) || \
 	    { echo "$(TEXT_FONTS) is over the fonts window ($(TEXT_FONTS_MAX) B, firmware_ap.ld)"; exit 1; }
 	$(PYTHON) tools/make_fw1.py $(CFW_RES_ELF) -o build/ReChord_AP.IMG --stock "$(STOCK_IMG)" \
 	    $(if $(FONT_IMG),--fonts "$(FONT_IMG)") $(COREB_MODULES) \
-	    --module fonts=$(TEXT_FONTS) $(CFW_OVL_MODULES)
+	    --module fonts=$(TEXT_FONTS) --module icons=$(ICONS_BIN) $(CFW_OVL_MODULES)
 	cp build/ReChord_AP5M.IMG build/$(UPDATE_IMG)
 	@echo "  update file for the $(BOARD) board: build/$(UPDATE_IMG)"
 

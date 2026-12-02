@@ -146,6 +146,21 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   Core A unchanged (all in viz). Test image `build/test-8g-idle/` (HIFIEC90.IMG SHA-256 D10E290D...515C, and
   GILB/PHOTOS/Aurora.RGB for the Aurora test theme). Next: GILB's Land (Idle preview, [idle] editing,
   photo picker with crop and fade, Save writes the photo), then gallery photos.
+- **Idle screen, step 4 (2026-12-01, gilbs-land 0efb591):** gallery uploads carry the bundle's photo (a JPEG,
+  /data/photos/<id>.jpg, .next while a new version waits); /admin shows it; the Gallery's Idle screen, Add to
+  player and Remix use it. **Next (the user's idea, 2026-12-01): a redesign of the player's whole UI, kept fast**;
+  open questions sent (the look wanted, how far it goes, what feels slow); plan: mock up directions in the
+  simulator with layout files first (no firmware cost), as core A has ~250 B above the floor on 8 GB.
+- **UI redesign (the user's choice, 2026-12-01): Modern = "Spine", Retro = "Ghost"**, both replacing the
+  current built-in layouts. Specs: the user's design-system artifact
+  https://claude.ai/artifact/W798uUPfsrNapaknAsXh99 (`project/modern-specs.md`, `project/retro-specs.md`;
+  reference captures and the prompt in `build/ui-reference/`). Plan: (1) memory, (2) Spine as layouts,
+  (3) firmware: header height/boxes/page counter, (4) toast and Now Playing tabs, (5) Ghost, (6) GILB's Land.
+  **Step 1 done (uncommitted): the icons left core A**: `tools/icons_bin.py` makes the image's `icons`
+  module from `drivers/fonts/icons_data.c` (no longer in ap.mk), `drivers/text_load.c` loads it after the
+  fonts and sets `g_icons` (`drivers/icons.h`; NULL: icons not drawn; the simulator and host tests link
+  icon_table). Core A: 8 GB 4276 B free (was 3328), 512 MB 4368; the CJK cache ~1.5 KB smaller. Test image
+  `build/test-8g-icons/` (72173A85...E524): **the user's 8 GB player, 2026-12-02: all icons fine.**
 - Never send the user's name, email or project details to outside services.
 - Don't run downloaded installer scripts; for example, get-pip.py was refused. Write the tool yourself instead.
 - List `F:\` before saying which files are on the player. Windows won't let Claude delete files on `F:`, so ask the user to do it.

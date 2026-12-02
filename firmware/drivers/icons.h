@@ -22,7 +22,11 @@ typedef struct {
 #endif
 } icon_t;
 
-extern const icon_t icon_table[ICON_COUNT];
+extern const icon_t icon_table[ICON_COUNT];   /* (linked in: the simulator, the host tests) */
+/* The table the UI draws from. On the player it is the image's "icons" module, loaded after the fonts
+ * (drivers/text_load.c, tools/icons_bin.py): out of core A's code. NULL until then (and without the
+ * module): icons are not drawn. Elsewhere it is icon_table. */
+extern const icon_t *g_icons;
 
 /*
  * Draw icon `id` with its top-left pixel at panel (x, y) in `color`, into the band

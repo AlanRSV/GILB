@@ -17,7 +17,7 @@
 
 static void icon_fn(const display_band_t *b)
 {
-    const icon_t *ic = &icon_table[b->arg & 0xFFu];
+    const icon_t *ic = &g_icons[b->arg & 0xFFu];
     uint16_t c = (uint16_t)(b->arg >> 16);
 
     for (int y = b->ya; y <= b->yb; y++) {
@@ -32,8 +32,8 @@ static void icon_fn(const display_band_t *b)
 
 void ui_icon(int id, int x, int y, uint16_t c)
 {
-    if (id >= 0 && id < ICON_COUNT)
-        display_custom(x, y, x + icon_table[id].w - 1, y + ICON_H - 1, icon_fn, (uint32_t)id | (uint32_t)c << 16, 0);
+    if (id >= 0 && id < ICON_COUNT && g_icons)
+        display_custom(x, y, x + g_icons[id].w - 1, y + ICON_H - 1, icon_fn, (uint32_t)id | (uint32_t)c << 16, 0);
 }
 
 int ui_text(const font_t *f, int x, int base, int max_w, int align, const char *s, uint16_t c, int y0, int y1)
