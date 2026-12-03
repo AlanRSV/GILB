@@ -36,6 +36,16 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   copied with the notes to `build/release-2026.12.01/`. 8 GB as Latest; the early beta (v2026.11.27-early-2) and
   the 512 MB beta 2 pre-releases removed (tags kept). The download site shows both boards from the release
   and one "Beta" section for any pre-release (site/public); README updated.
+- **Release v2026.12.02.2 (2026-12-02, "update 2"):** both boards rebuilt from **c0be532** in `~/gilb-rel`: `HIFIEC90.IMG`
+  C55AC3EF...CDA9 (8 GB 3804 B free, RAM 560), `MINIV900.IMG` 7DBAA252...D8E7 (512 MB 3896 free, RAM 596), in
+  `build/release-2026.12.02.2/` (NOTES.md: a "Fixed" list, then v2026.12.02's). Fixes: Huge-font titles showed
+  boxes (d28 has only digits, A-Z, "dB" and a few signs: such text falls back to t17 in ui/layout.c and
+  ui/nav.c lay_font; likyhosecondsoul in #bug-reports), plus Nya's cable question, spectrum lag and idle photo
+  log (183bb37). Simulator: `build/huge-title/release-check.png` (both boards). GILB's Land 8648878 (live): the
+  preview draws such text in Large, the font is labelled "Huge (numbers and capitals)". Published on GitHub as
+  Latest (the user's word); the download site shows it. Discord: #8gb-builds 1577793152704712871, #512mb-builds
+  1577793202948276266 (2026.12.02 posts marked replaced); reply to the reporter 1577793273722835049. Not yet
+  flashed on the user's player (the 8 GB test image with Nya's fixes was).
 - **Release v2026.12.02 (2026-12-02):** both boards rebuilt clean from 953e7f7 (with the idle-screen fix) in
   `~/gilb-rel`: `HIFIEC90.IMG` 52B34C6E...8705 (8 GB 3880 B free), `MINIV900.IMG` 083A8A73...FFA6 (512 MB 3972
   free), in `build/release-2026.12.02/` with NOTES.md updated; simulator check of both boards (Chainsaw + Retro
@@ -376,13 +386,13 @@ If GILB won't start, the player shows "USB recovery (boot ROM)". Ask the user to
 
 ## State of the to-do list
 
-Everything is committed and pushed (2026-12-02). The last firmware change is **a0177e7** (the idle screen keeps
-the body gradient when header and background are one colour); the release is built from **953e7f7**. 8 GB
-release build: core A 3880 B free (floor 3072), RAM 564 B free; 512 MB 3972 free, RAM 600. GILB's Land's last
-change is **1733143** (gallery covers); Echo Library's is **a96b599** (its theme and layout editors moved to
+Everything is committed and pushed (2026-12-02). The last firmware change is **c0be532** (Huge-font titles fall back to Large; before it 183bb37 and a0177e7, the idle screen keeps
+the body gradient when header and background are one colour); the release is built from **c0be532**. 8 GB
+release build: core A 3804 B free (floor 3072), RAM 560 B free; 512 MB 3896 free, RAM 596. GILB's Land's last
+change is **8648878** (Huge font preview); Echo Library's is **a599e07** (easier playlist building, from a side session; before it a96b599, its theme and layout editors moved to
 GILB's Land).
 
-Releases on GitHub (AlanRSV/GILB): **v2026.12.02** (Latest, both boards: the new look Spine / Ghost, the idle
+Releases on GitHub (AlanRSV/GILB): **v2026.12.02.2** (Latest, both boards: v2026.12.02 plus the Huge-font, cable-question and spectrum fixes), **v2026.12.02** (both boards: the new look Spine / Ghost, the idle
 screen, gradients, more layout options; tested on the user's 8 GB player, the 512 MB image only in the
 simulator), **v2026.12.01** (both boards; the 512 MB board out of beta) and **v2026.11.25** (the first, 8 GB
 only). Every beta and early-beta pre-release is deleted (tags kept). Each release is also posted in Discord's
@@ -500,7 +510,7 @@ Shipped since (in v2026.12.01 or v2026.12.02, newest first), details in the bull
 
 Still open:
 
-- **Nya's 512 MB reports (#bug-reports, 2026-12-02, ECHOLOG_8/9), committed 183bb37; test images from it: 512 MB `build/test-512m-nya/` (6E30732F...7AAD, posted to Nya), 8 GB `build/test-8g-nya/` (A0AA670C...0A05; the user's player: DAC prompt shows, spectrum smooth):**
+- **Nya's 512 MB reports (#bug-reports, 2026-12-02, ECHOLOG_8/9), committed 183bb37, in release v2026.12.02.2; test images from it: 512 MB `build/test-512m-nya/` (6E30732F...7AAD, posted to Nya), 8 GB `build/test-8g-nya/` (A0AA670C...0A05; the user's player: DAC prompt shows, spectrum smooth):**
   (1) the cable question opened under the idle screen and the first key closed both (`ui/nav.c`: nav_push
   clears g_idle; nav_wake leaves a question, USB disk and USB DAC up; `build/cable-idle/`); (2) the spectrum
   lagged: Spine's 26 px header moved the built-in box to rows 34..139, into Now Playing's band (BAND_Y 138),
@@ -510,6 +520,7 @@ Still open:
   when it changes; asked Nya for GILB/PHOTOS's files and sizes, her theme, PC or phone. Open: the idle
   screen's BT and volume icons only show status (any key opens Home: the user's call). 8 GB 3836 B free, RAM
   560; 512 MB 3928, RAM 596; viz 13456 of 14336.
+- **Battery percent jumps on the cable (Nya's ECHOLOG_10, 512 MB, 2026-12-03: 57 % off the cable, 38 % on it), uncommitted in `services/power.c`:** the percent is the voltage alone, which charging lifts (+64 mV in her log) and which reads high for a while after unplugging. Now: on the cable it starts at the last percent on battery and only rises (reading minus CHG_MV 100; 100 when full), for SETTLE_MS 60 s after unplugging it keeps that number, and each cable change logs `bat: <mV> on the cable/on battery, shows <pct>`. The simulator stubs power.c, so it was checked with a host test (scratchpad `battest.c`, `#include "services/power.c"` with stubs). Builds: 8 GB 3584 B free, RAM 552; 512 MB 3676, RAM 588. Test image `build/test-512m-battery/MINIV900.IMG` (111F5877...D858) posted to Nya in #bug-reports (msg 1578067754106355767, 2026-12-03); waiting on her log.
 - **512 MB board, the new look on a real player:** only checked in the simulator; waiting on testers
   (#512mb-builds post asks them).
 - **Layout picker:** while a bundle's own layout is shown, Settings › Display › Layout still marks the
