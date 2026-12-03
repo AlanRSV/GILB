@@ -36,6 +36,7 @@ install and check changes. (`docs/HANDOVER.md` is an older history from October 
   copied with the notes to `build/release-2026.12.01/`. 8 GB as Latest; the early beta (v2026.11.27-early-2) and
   the 512 MB beta 2 pre-releases removed (tags kept). The download site shows both boards from the release
   and one "Beta" section for any pre-release (site/public); README updated.
+- **Release v2026.12.03 (2026-12-03):** both boards from **96667c3** in `~/gilb-rel`: `HIFIEC90.IMG` 72696E0D...4CF5 (8 GB 3376 B free, RAM 436), `MINIV900.IMG` 545FE00E...13FA (512 MB 3468 free, RAM 468), `RETRO.BIN` 1CEB4B37...4B3A (78 glyphs), in `build/release-2026.12.03/`. New: Cyrillic in Retro from `GILB/RETRO.BIN` (96667c3) and the steadier battery percent (07c4ea3; not yet confirmed on Nya's player). Simulator: `build/retro-cyrillic/release-check.png` (both boards). Published on GitHub as Latest (the user's word); the download site shows it with RETRO.BIN and its new note. Discord: #8gb-builds 1578121612337750086, #512mb-builds 1578121619472257107 (update 2 posts marked replaced). Copied to the user's player 2026-12-03 (F:HIFIEC90.IMG and F:GILBRETRO.BIN, hashes checked). **The user's 8 GB player: Cyrillic shows in Retro** (test album `F:Кириллица тест`, from `build/cyrillic-test/`: 4 tone tracks with Cyrillic tags).
 - **Release v2026.12.02.2 (2026-12-02, "update 2"):** both boards rebuilt from **c0be532** in `~/gilb-rel`: `HIFIEC90.IMG`
   C55AC3EF...CDA9 (8 GB 3804 B free, RAM 560), `MINIV900.IMG` 7DBAA252...D8E7 (512 MB 3896 free, RAM 596), in
   `build/release-2026.12.02.2/` (NOTES.md: a "Fixed" list, then v2026.12.02's). Fixes: Huge-font titles showed
@@ -387,12 +388,12 @@ If GILB won't start, the player shows "USB recovery (boot ROM)". Ask the user to
 ## State of the to-do list
 
 Everything is committed and pushed (2026-12-02). The last firmware change is **c0be532** (Huge-font titles fall back to Large; before it 183bb37 and a0177e7, the idle screen keeps
-the body gradient when header and background are one colour); the release is built from **c0be532**. 8 GB
-release build: core A 3804 B free (floor 3072), RAM 560 B free; 512 MB 3896 free, RAM 596. GILB's Land's last
+the body gradient when header and background are one colour); the release is built from **96667c3**. 8 GB
+release build: core A 3376 B free (floor 3072), RAM 436 B free; 512 MB 3468 free, RAM 468. GILB's Land's last
 change is **8648878** (Huge font preview); Echo Library's is **a599e07** (easier playlist building, from a side session; before it a96b599, its theme and layout editors moved to
 GILB's Land).
 
-Releases on GitHub (AlanRSV/GILB): **v2026.12.02.2** (Latest, both boards: v2026.12.02 plus the Huge-font, cable-question and spectrum fixes), **v2026.12.02** (both boards: the new look Spine / Ghost, the idle
+Releases on GitHub (AlanRSV/GILB): **v2026.12.03** (Latest, both boards: Retro Cyrillic via RETRO.BIN, steadier battery percent), **v2026.12.02.2** (both boards: v2026.12.02 plus the Huge-font, cable-question and spectrum fixes), **v2026.12.02** (both boards: the new look Spine / Ghost, the idle
 screen, gradients, more layout options; tested on the user's 8 GB player, the 512 MB image only in the
 simulator), **v2026.12.01** (both boards; the 512 MB board out of beta) and **v2026.11.25** (the first, 8 GB
 only). Every beta and early-beta pre-release is deleted (tags kept). Each release is also posted in Discord's
