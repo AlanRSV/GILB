@@ -111,17 +111,18 @@ uint32_t text_utf8_next(const char **p, const char *end);
  */
 /*
  * Glyphs from outside the fonts (services/cjk_font.c: Japanese, Chinese, Korean, Greek, Cyrillic
- * from GILB/CJK.BIN). A code point from U+0370 on that the font lacks is asked of get() once:
- * 0 and *out filled, or < 0 for none (drawn as the box). The answers are kept in cache (36 B each,
- * up to 128), whatever font asked: one 12 px pixel font beside all of them.
+ * from GILB/CJK.BIN; for PX, Retro's own Cyrillic from GILB/RETRO.BIN). A code point the font lacks,
+ * from U+0370 on (PX: from U+00A0), is asked of get() once, px = 1 when PX asks: 0 and *out filled,
+ * or < 0 for none (drawn as the box). The answers are kept in cache (44 B each, up to 128), PX's
+ * apart from the others'. text_has_all(&font_px, s) counts PX's external glyphs as its own.
  */
 typedef struct {
-    uint8_t adv, w, h;                /* advance; ink box: w <= 16, h <= 12 */
+    uint8_t adv, w, h;                /* advance; ink box: w <= 16, h <= 16 (CJK.BIN's: 12) */
     int8_t left, top;                 /* from the pen; from the baseline, y down */
     uint8_t pad[3];
-    uint16_t rows[12];                /* bit 15 = the left column */
+    uint16_t rows[16];                /* bit 15 = the left column */
 } text_xglyph_t;
-void text_ext_set(int (*get)(uint32_t code, text_xglyph_t *out), void *cache, uint32_t len);
+void text_ext_set(int (*get)(uint32_t code, int px, text_xglyph_t *out), void *cache, uint32_t len);
 
 int text_fonts_init(const void *blob, uint32_t len);
 int text_fonts_load(void);

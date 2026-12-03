@@ -510,23 +510,23 @@ static int deva_shape(const fdata_t *d, const uint32_t *cps, int n, sg_t *g)
 }
 
 /* ---- glyphs from outside the fonts (text_ext_set: services/cjk_font.c, GILB/CJK.BIN) ------------
- * A code point a font lacks, from U+0370 on, is asked of the hook once; its 1-bit glyph (or that
- * there is none) is kept in a slot of the cache, found again by its code. A glyph index XG + k is
- * slot k. Replacement: a clock over the slots (a slot used since the hand last passed stays). */
+ * A code point a font lacks, from U+0370 on (PX: from U+00A0, GILB/RETRO.BIN), is asked of the hook
+ * once; its 1-bit glyph (or that there is none) is kept in a slot of the cache, found again by its
+ * code (bit 31: PX's). A glyph index XG + k is slot k. Replacement: a clock over the slots (a slot used since the hand last passed stays). */
 #define XG 0xF000u
 
 typedef struct {
     uint32_t code;                    /* (0: empty) */
     grec_t r;                         /* adv 0: the hook has no glyph for it */
-    uint16_t rows[12];                /* bit 15 = the left column */
+    uint16_t rows[16];                /* bit 15 = the left column */
 } xslot_t;
 
-static int (*s_xget)(uint32_t code, text_xglyph_t *out);
+static int (*s_xget)(uint32_t code, int px, text_xglyph_t *out);
 static xslot_t *s_xs;
 static uint16_t s_xn, s_xhand;
 static uint8_t s_xused[128];
 
-void text_ext_set(int (*get)(uint32_t code, text_xglyph_t *out), void *cache, uint32_t len)
+void text_ext_set(int (*get)(uint32_t code, int px, text_xglyph_t *out), void *cache, uint32_t len)
 {
     s_xget = get;
     s_xs = cache;
@@ -536,17 +536,18 @@ void text_ext_set(int (*get)(uint32_t code, text_xglyph_t *out), void *cache, ui
         memset(s_xs, 0, (size_t)s_xn * sizeof(xslot_t));
 }
 
-/* The slot index of code c (asking the hook on a miss), -1: none to draw. */
-static int x_index(uint32_t c)
+/* The slot index of code c for PX (px) or the others (asking the hook on a miss), -1: none to draw. */
+static int x_index(uint32_t c, int px)
 {
     text_xglyph_t g;
     xslot_t *s;
+    uint32_t key = c | (px ? 0x80000000u : 0u);
     int k;
 
-    if (!s_xn || !s_xget || c < 0x370u)
+    if (!s_xn || !s_xget || c < (px ? 0xA0u : 0x370u))
         return -1;
     for (k = 0; k < s_xn; k++)
-        if (s_xs[k].code == c) {
+        if (s_xs[k].code == key) {
             s_xused[k] = 1;
             return s_xs[k].r.adv ? k : -1;
         }
@@ -556,9 +557,9 @@ static int x_index(uint32_t c)
     s_xhand = (uint16_t)((s_xhand + 1u) % s_xn);
     s = &s_xs[k];
     memset(s, 0, sizeof *s);
-    s->code = c;
+    s->code = key;
     s_xused[k] = 1;
-    if (s_xget(c, &g) || !g.adv || g.w > 16u || g.h > 12u)
+    if (s_xget(c, px, &g) || !g.adv || g.w > 16u || g.h > 16u)
         return -1;                                      /* (remembered: adv stays 0) */
     s->r.w = g.w;
     s->r.h = g.h;
@@ -578,7 +579,7 @@ static int one(const fdata_t *d, uint32_t c, sg_t *g)
 {
     int i = g_index(d, c);
 
-    if (i < 0 && (i = x_index(c)) >= 0)
+    if (i < 0 && (i = x_index(c, d == &s_fd[F_PX])) >= 0)
         i += (int)XG;
     g->idx = (uint16_t)(i < 0 ? d->fallback : i);
     g->dx = g->dy = 0;
@@ -710,9 +711,12 @@ int text_has_all(const font_t *f, const char *utf8)
     const fdata_t *d = fd(f);
     const char *p = utf8, *end = utf8 + strlen(utf8);
 
-    while (p < end)
-        if (g_index(d, text_utf8_next(&p, end)) < 0)
+    while (p < end) {
+        uint32_t c = text_utf8_next(&p, end);
+
+        if (g_index(d, c) < 0 && (d != &s_fd[F_PX] || x_index(c, 1) < 0))   /* (PX: GILB/RETRO.BIN's too) */
             return 0;
+    }
     return 1;
 }
 

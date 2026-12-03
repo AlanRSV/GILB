@@ -402,7 +402,7 @@ zipped as `DOOM-GILB.zip` (GitHub refuses `.APP`; no WAD, no songs: they can't b
 
 **How to release:** commit; in the WSL clone `~/gilb-rel`, `git pull --ff-only origin main`, then
 `sh release/build.sh` and `BOARD=512m sh release/build.sh` (`build/release/`, `build/release-512m/`); copy
-both images, `CJK.BIN` and `OFL.txt` to `build/release-<date>/` with `NOTES.md` (the previous release's,
+both images, `CJK.BIN`, `RETRO.BIN` (build.sh writes it) and `OFL.txt` to `build/release-<date>/` with `NOTES.md` (the previous release's,
 edited: commit and SHA-256s; one line per paragraph, since GitHub keeps line breaks); check both boards in
 the simulator (`make sim BOARD=8g REVERSE_LISTS=1`, `BOARD=512m`; without `REVERSE_LISTS=1` key scripts go
 the wrong way); the user flashes the 8 GB one; on the user's yes, `gh release create <tag> -R AlanRSV/GILB
@@ -521,6 +521,7 @@ Still open:
   screen's BT and volume icons only show status (any key opens Home: the user's call). 8 GB 3836 B free, RAM
   560; 512 MB 3928, RAM 596; viz 13456 of 14336.
 - **Battery percent jumps on the cable (Nya's ECHOLOG_10, 512 MB, 2026-12-03: 57 % off the cable, 38 % on it), uncommitted in `services/power.c`:** the percent is the voltage alone, which charging lifts (+64 mV in her log) and which reads high for a while after unplugging. Now: on the cable it starts at the last percent on battery and only rises (reading minus CHG_MV 100; 100 when full), for SETTLE_MS 60 s after unplugging it keeps that number, and each cable change logs `bat: <mV> on the cable/on battery, shows <pct>`. The simulator stubs power.c, so it was checked with a host test (scratchpad `battest.c`, `#include "services/power.c"` with stubs). Builds: 8 GB 3584 B free, RAM 552; 512 MB 3676, RAM 588. Test image `build/test-512m-battery/MINIV900.IMG` (111F5877...D858) posted to Nya in #bug-reports (msg 1578067754106355767, 2026-12-03); waiting on her log.
+- **Retro letters file (Cyrillic in Retro; the user's pick 2026-12-03, uncommitted):** the built-in PX has no room, so `tools/gilb_pixfont.py` draws Russian and Ukrainian (78 glyphs, Retro's style; `ext OUT.bin` writes them, `build/RETRO.BIN`, 3960 B) and the player reads them one at a time from `GILB/RETRO.BIN` like CJK.BIN (`services/cjk_font.c`: two sources; same "GCJK1" format with 40-byte records, 16 rows). `drivers/text.c`: ext glyphs up to 16 rows, cache keyed by code + bit 31 for PX, PX asks from U+00A0; `text_has_all(&font_px)` counts RETRO.BIN's, so such rows stay in PX. Without the file: as before (the row in the regular font, CJK.BIN's letters). Simulator: `build/retro-cyrillic/` (compare.png, scroll/9.png). Builds with power.c's fix too: 8 GB 3376 B free (floor 3072), RAM 436; 512 MB 3468, RAM 468. Shipping (the user, 2026-12-03: with releases, like CJK.BIN): `release/build.sh` writes `RETRO.BIN` beside CJK.BIN (in SHA256SUMS.txt); README and the download page (site/public/index.html) say to copy it to `GILB/RETRO.BIN`; attach it with the other files from the next release on. Open: more alphabets (Greek, accented Latin: add glyphs and EXT_RANGES; RETRO_RANGES 4).
 - **512 MB board, the new look on a real player:** only checked in the simulator; waiting on testers
   (#512mb-builds post asks them).
 - **Layout picker:** while a bundle's own layout is shown, Settings › Display › Layout still marks the

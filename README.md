@@ -143,7 +143,9 @@ Vanadium browser); your music is read and changed on your own device and never u
     keys): [docs/KEYS.md](docs/KEYS.md).
 - **Text and themes:** Noto Sans in five sizes, with Latin, curly quotes and Devanagari.
   Japanese, Chinese and Korean text (and Greek and Cyrillic) need the optional file
-  `GILB/CJK.BIN` on the internal storage (Fusion Pixel 12 px, attached to each release).
+  `GILB/CJK.BIN` on the internal storage (Fusion Pixel 12 px, attached to each release). The Retro
+  look's pixel font has Russian and Ukrainian letters in its own style in the optional
+  `GILB/RETRO.BIN` (also attached to each release); without it such titles show in the regular font.
   Built-in themes: Classic, Paper, Night, Contrast and Pink for Modern; LCD, Amber, Green LCD and
   Mono for Retro. More come as files in `GILB/THEMES/<name>.txt` (Retro's in `GILB/THEMES/RETRO/`;
   [GILB's Land](https://gilbs-land-production.up.railway.app/) makes them with a live preview and
@@ -242,7 +244,8 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
   release notes. Copy it to the player's root, eject, and confirm on the player. Stock's updater
   takes it the first time; after that GILB's own does it (it shows the file's SHA-256; PLAY
   installs). For Japanese, Chinese and Korean text, also copy the release's `CJK.BIN` to
-  `GILB/CJK.BIN` on the internal storage.
+  `GILB/CJK.BIN` on the internal storage; for Cyrillic in the Retro look's pixel font, its
+  `RETRO.BIN` to `GILB/RETRO.BIN`.
 - **Maskrom:**
   1. Unplug USB, press RST with a paperclip, hold every key except power, and plug USB in.
   2. Pad the image to 512-byte sectors and write it with `rkdeveloptool wl` to both firmware
@@ -266,6 +269,7 @@ make cfw-img BOARD=8g STOCK_IMG=<a stock HIFIEC IMG>  # + core-B codec images an
 make host-tests                               # host unit tests
 make sim BOARD=8g                             # desktop simulator: build/sim/rechord_sim_8g
 python3 tools/gilb_cjkfont.py build fusion-pixel-12px-proportional-ja.bdf CJK.BIN  # optional CJK.BIN
+python3 tools/gilb_pixfont.py ext RETRO.BIN   # optional RETRO.BIN: Retro's Cyrillic
 ```
 
 The **simulator** runs the firmware's own UI, library and player code in a window on a PC (Linux or
