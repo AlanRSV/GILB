@@ -17,6 +17,8 @@
 #define LOW_MV      3450u            /* stock's runtime cut-off (0 %) */
 #define LOW_COUNT   3u               /* readings in a row below it */
 #define SANE_MV     2800u            /* below: a bad reading, not the cell */
+#define CHG_MV      100u             /* what charging adds to the reading (Nya's 512 MB: +64 mV, screen on) */
+#define SETTLE_MS   60000u           /* after the cable comes out the cell reads high for a while */
 
 static const uint8_t k_duty[8] = { 99, 98, 96, 93, 88, 75, 50, 100 };
 static const uint16_t k_level_mv[4] = { 3480, 3550, 3650, 3830 };
@@ -29,6 +31,9 @@ static uint16_t s_ring[RING];
 static unsigned s_ring_n, s_ring_at, s_low, s_samples;
 static uint32_t s_key_ms, s_idle_ms, s_sample_ms;
 static int s_screen = 1, s_state = -1;
+static uint16_t s_cable_pct;            /* the percent shown on the cable: it never falls there */
+static uint32_t s_out_ms;               /* when the cable came out (0: not since the start) */
+static uint8_t s_say;                   /* a cable change: log the next reading */
 
 static unsigned pct10(unsigned mv)
 {
@@ -104,9 +109,27 @@ static int sample(void)
         return 0;
     }
     s_bat.mv = (uint16_t)mv;
-    s_bat.pct10 = (uint16_t)pct10(mv);
     s_bat.level = (uint8_t)level(mv);
     s_bat.full = s_bat.vbus && board_charge_done();
+    /* The percent comes from the voltage, which charging lifts and which stays high for a while after the
+     * cable comes out: on the cable it starts at the last percent on battery and only rises (the reading
+     * less what charging adds; 100 when full), and for a minute after it keeps that number (Nya's 512 MB
+     * player, 2026-12-03: 57 % off the cable, 38 % on it). */
+    if (s_bat.vbus) {
+        unsigned c = s_bat.full ? 1000u : pct10(mv > CHG_MV ? mv - CHG_MV : 0u);
+
+        if (c > s_cable_pct)
+            s_cable_pct = (uint16_t)c;
+        s_bat.pct10 = s_cable_pct;
+    } else if (!s_out_ms || time_ms() - s_out_ms >= SETTLE_MS) {
+        s_out_ms = 0;
+        s_bat.pct10 = (uint16_t)pct10(mv);
+    }
+    if (s_say) {
+        s_say = 0;
+        log_printf("bat: %u mV %s, shows %u.%u %%", mv, s_bat.vbus ? "on the cable" : "on battery",
+                   s_bat.pct10 / 10u, s_bat.pct10 % 10u);
+    }
     if (s_bat.vbus) {
         s_ring_n = 0;                        /* rates are for battery time only */
         s_bat.rate_ok = 0;
@@ -212,6 +235,11 @@ int power_poll(int playing, int usb_session)
     if (vbus != s_bat.vbus) {                /* cable in or out: read now */
         s_bat.vbus = (uint8_t)vbus;
         s_sample_ms = now - SAMPLE_MS;
+        s_say = 1;
+        if (vbus)
+            s_cable_pct = s_bat.pct10;
+        else
+            s_out_ms = now ? now : 1u;
         log_printf("bat: cable %s", vbus ? "in" : usb_cable() ? "in, not drawn from (battery)" : "out");
     }
     /* at boot three quick readings (the ADC refreshes channel 0 every 120 ms), then every 10 s */
