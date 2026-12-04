@@ -390,7 +390,7 @@ If GILB won't start, the player shows "USB recovery (boot ROM)". Ask the user to
 Everything is committed and pushed (2026-12-02). The last firmware change is **c0be532** (Huge-font titles fall back to Large; before it 183bb37 and a0177e7, the idle screen keeps
 the body gradient when header and background are one colour); the release is built from **96667c3**. 8 GB
 release build: core A 3376 B free (floor 3072), RAM 436 B free; 512 MB 3468 free, RAM 468. GILB's Land's last
-change is **8648878** (Huge font preview); Echo Library's is **a599e07** (easier playlist building, from a side session; before it a96b599, its theme and layout editors moved to
+change is **8648878** (Huge font preview); Echo Library's is **6faf0a7** (the dark redesign: black with red, green or white accents, from the Claude Design PDF; before it a599e07, easier playlist building; then a96b599, its theme and layout editors moved to
 GILB's Land).
 
 Releases on GitHub (AlanRSV/GILB): **v2026.12.03** (Latest, both boards: Retro Cyrillic via RETRO.BIN, steadier battery percent), **v2026.12.02.2** (both boards: v2026.12.02 plus the Huge-font, cable-question and spectrum fixes), **v2026.12.02** (both boards: the new look Spine / Ghost, the idle
