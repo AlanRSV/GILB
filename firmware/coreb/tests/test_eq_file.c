@@ -28,9 +28,13 @@ static eq_file_t host_file;
 eq_file_t *audio_eq_file(void) { return &host_file; }
 void audio_eq(void) { }
 fs_file_t *fs_open_read(const char *path) { host_pos = 0; return host_text ? (fs_file_t *)1 : 0; }
+static int s_seen_mid;                  /* core B's view while the file is read: nothing (n 0) */
 long fs_read(fs_file_t *f, void *buf, unsigned long cap)
 {
     size_t n = strlen(host_text + host_pos);
+
+    if (host_file.n)
+        s_seen_mid++;
 
     n = n < cap ? n : cap;
     memcpy(buf, host_text + host_pos, n);
@@ -160,6 +164,7 @@ int main(void)
     snprintf(g_cfg.eq_file, sizeof g_cfg.eq_file, "missing");
     eq_file(EQ_HP_READ);
     CHECK(host_file.n == 0, "a missing file: %u filters", (unsigned)host_file.n);
+    CHECK(!s_seen_mid, "a half-read file was in the shared block %d times", s_seen_mid);
     printf("%s\n", s_fail ? "test_eq_file: FAILED" : "test_eq_file: all passed");
     return s_fail != 0;
 }

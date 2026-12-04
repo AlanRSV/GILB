@@ -176,7 +176,9 @@ static long clamp(long v, long lo, long hi, int *c)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-static struct { eq_file_t *f; int shelf, drop, clamped; } H;
+/* (n: the sections read so far; the shared block's n stays 0 until the whole file is in, since core B
+ * may design from it at any EQ change, and a half-read file must not pass as the new one) */
+static struct { eq_file_t *f; unsigned n; int shelf, drop, clamped; } H;
 
 /* One line of the file: an ON PK filter into H.f (or counted as a shelf, or dropped) */
 static void hp_line(char *s)
@@ -212,12 +214,12 @@ static void hp_line(char *s)
     }
     if (fc == NOT_NUM || g == NOT_NUM || q == NOT_NUM)
         return;
-    if (H.f->n >= EQ_BANDS) {
+    if (H.n >= EQ_BANDS) {
         H.drop++;
         return;
     }
     {
-        eq_sec_t *o = &H.f->s[H.f->n++];
+        eq_sec_t *o = &H.f->s[H.n++];
         long g10 = clamp((g + (g < 0 ? -5 : 5)) / 10, -120, 120, &H.clamped);   /* tenths of a dB */
         long i = g10 >= 0 ? g10 / 10 : -((-g10 + 9) / 10), k = g10 - 10 * i;
 
@@ -278,8 +280,7 @@ static void eq_file(int op)
     if (op == EQ_HP_PICK)
         memcpy(g_cfg.eq_file, g_lay_names[g_lay_pick % (LAY_FILES + 1)], LAY_NAME);
     H.f = audio_eq_file();
-    H.f->n = 0;
-    H.f->seq++;
+    H.f->n = H.n = 0;
     H.shelf = H.drop = H.clamped = 0;
     snprintf(path, sizeof path, HP_DIR "/%s.txt", g_cfg.eq_file);
     h = g_cfg.eq_file[0] ? fs_open_read(path) : 0;
@@ -299,6 +300,8 @@ static void eq_file(int op)
             hp_line(ln);
         fs_close(h);
     }
+    H.f->n = H.n;                                  /* the whole file, then a new seq: core B's change */
+    H.f->seq++;
     log_printf("eq: Headphone '%s': %s%u filters, %d shelves refused, %d dropped (over %d), %d values clamped",
                g_cfg.eq_file, h ? "" : "no such file, ", (unsigned)H.f->n, H.shelf, H.drop, EQ_BANDS, H.clamped);
     audio_eq();
