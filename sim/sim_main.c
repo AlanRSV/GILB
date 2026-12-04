@@ -153,6 +153,7 @@ static int save_shot(const char *path)
  *   shot FILE.bmp      the screen now
  *   sdin FILE / sdout  a microSD card image put in / pulled while running
  *   usbdisk CMD        a cable in; the next USB disk session runs CMD (sh) on the images, then ejects
+ *   cableout           the cable out
  *   quit
  * KEY: UP DOWN PLAY BACK MENU POWER (also VOL+ VOL- SELECT). # starts a comment. */
 
@@ -203,6 +204,8 @@ static void script_step(void)
 
             snprintf(usbcmd, sizeof usbcmd, "%s", strstr(line, "usbdisk") + 8);
             g_sim_usb_cmd = usbcmd;
+        } else if (!strcmp(cmd, "cableout")) {   /* the cable pulled (a charger that cuts out) */
+            g_sim_usb_cmd = NULL;
         } else if (!strcmp(cmd, "sdout")) {
             sim_sd_eject();
         } else if (!strcmp(cmd, "quit")) {

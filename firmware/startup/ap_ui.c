@@ -1065,10 +1065,14 @@ static void usb_wake(void)
 
 static int s_cable_q;                    /* the cable question is up: the answer comes from the UI */
 static int s_cable_answer;               /* ap_cable_choice(): 1 + the choice */
+static int s_cable_charge;               /* the last cable's mode was charge only */
+static uint32_t s_cable_out_ms;          /* when the cable last came out (0: not lately) */
+#define CABLE_BACK_MS 3000u              /* a cable back within this: the same plug, not asked again */
 
 /* The mode for a cable: 0 USB disk, 1 USB DAC, 2 charge only. */
 static void cable_mode(int c)
 {
+    s_cable_charge = c == 2;
     if (c == 1 && usb_cable()) {
         ap_usb_dac();                    /* (an overlay: through its gate, startup/ap_ovl.c) */
     } else if (c == 0) {
@@ -1088,6 +1092,15 @@ static int cable_connected(void)
 {
     log_printf("usb: cable in (%s)", g_cfg.usb == CFG_USB_ASK ? "ask" : g_cfg.usb == CFG_USB_DISK ? "disk" :
                g_cfg.usb == CFG_USB_DAC ? "dac" : "charge");
+    /* Some phone chargers switch off when the player draws next to nothing (a full battery) and try
+     * again a second later: the question came up and went every second (a tester's video and log,
+     * 2026-12-04: in 0.65 s, out 0.5 s, over and over). Power back that soon on charge: charge, unasked. */
+    if (g_cfg.usb == CFG_USB_ASK && s_cable_charge && s_cable_out_ms &&
+        time_ms() - s_cable_out_ms < CABLE_BACK_MS) {
+        log_printf("usb: back within %u ms: charge, as before", (unsigned)(time_ms() - s_cable_out_ms));
+        cable_mode(2);
+        return 0;
+    }
     if (g_cfg.usb == CFG_USB_ASK) {
         extern const page_t pg_cable;
 
@@ -1482,6 +1495,11 @@ void ap_ui_loop(void)
     if (g_cfg.resume == CFG_RESUME_OFF)
         g_cfg.browse[0] = 0;             /* (Folders opens where you were only with resume on) */
     nav_reset(&pg_home);
+    /* A card that is in, mounted before the resume looks: what you left may be on it (a tester,
+     * 2026-12-04: neither resume found an /SD track or folder, the card mounted ~60 ms after they
+     * looked). The loop's first tick mounted it anyway; its event is still handled there. */
+    if (s_user && g_cfg.resume != CFG_RESUME_OFF)
+        (void)sdcard_tick();
     if (s_user && g_cfg.resume == CFG_RESUME_TRACK &&
         ((s_resume_ms = ap_npx_queue(1)) >= 0 ? (audio_start_at((uint32_t)s_resume_ms), 1)
                                       : g_cfg.track[0] && player_resume(g_cfg.track) == 0) &&
@@ -1567,6 +1585,7 @@ void ap_ui_loop(void)
             s_wake_due = time_stamp(time_ms() + 300u);
         } else if (!cable && s_cable) {
             s_wake_due = time_stamp(time_ms() + 1500u);   /* the cable out: again, once it is gone */
+            s_cable_out_ms = time_stamp(time_ms());
         }
         if (s_waking) {
             usb_wake();
