@@ -22,7 +22,8 @@ uint32_t b_eq_watch;                    /* a curve is set: the checks run (b_mai
 uint64_t b_eq_cyc;                      /* the track's EQ cycles (b_main.c) */
 static uint32_t s_frames;               /* the track's frames through the EQ */
 
-static const char *const k_name[EQ_MODES] = { "Off", "Retro", "Bass", "Heavy", "Pop", "Jazz", "Unique", "Custom" };
+static const char *const k_name[EQ_MODES] = { "Off", "Retro", "Bass", "Heavy", "Pop", "Jazz", "Unique", "Custom",
+                                               "Headphone" };
 
 static unsigned s_mode, s_want, s_room;  /* the curve A set, its sections, the track's room for them */
 static uint32_t s_dec100;               /* the decoder's measured cycles a frame x100 (0: not yet: A's estimate) */
@@ -63,6 +64,12 @@ static unsigned target(int8_t *g)
     s_room = room();
     for (int k = 0; k < EQ_BANDS; k++)
         g[k] = src ? src[1 + k] : 0;
+    eq_file_src = &AS->eq_file;
+    if (m == EQ_FILE) {                            /* (its gains: the file's seq, so another file is a change) */
+        uint32_t q = AS->eq_file.seq;
+
+        memcpy(g, &q, sizeof q);
+    }
     s_want = (unsigned)eq_count(m, g, b_trk.rate);   /* (the design's own count: fits, merges, the rate) */
     b_eq_watch = s_want && !s_over;
     return s_want > s_room || s_over ? EQ_OFF : m;

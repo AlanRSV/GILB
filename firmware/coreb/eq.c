@@ -76,7 +76,7 @@ int eq_set(eq_t *e, unsigned mode, const int8_t *gain)
         return -1;                              /* (one at a time: again after this crossfade) */
     if (mode >= EQ_MODES)
         mode = EQ_OFF;
-    if (mode == e->mode && (mode != EQ_CUSTOM || !memcmp(gain, e->gain, EQ_BANDS)))
+    if (mode == e->mode && (mode < EQ_CUSTOM || !memcmp(gain, e->gain, EQ_BANDS)))   /* (Headphone: its seq) */
         return 0;
     e->mode = mode;
     memcpy(e->gain, gain, EQ_BANDS);

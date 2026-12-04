@@ -50,6 +50,8 @@ void audio_start_at(uint32_t ms);    /* the next audio_play() starts its first t
 /* The n frames (mono, 16-bit) in the middle of the PCM block being played: the sample rate, or <= 0
  * when nothing plays (the Spectrum view, ui/spectrum.c; in its overlay). */
 int audio_pcm_window(int16_t *out, int n);
+#include "coreb/eq.h"               /* eq_file_t */
+eq_file_t *audio_eq_file(void);      /* the Headphone EQ's sections, for core B (ui/eq_page.c writes them) */
 void audio_eq(void);                 /* g_cfg.eq / eq_gain to core B (coreb/b_eq.c): crossfaded in */
 int audio_get_volume_db(void);
 

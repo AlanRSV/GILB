@@ -5,7 +5,8 @@
  * what core B plays is checked bit for bit against it.
  *
  * Modes: Off, stock's six presets (names and curves: stock MINIV390, docs/MERGE_NOTES_eq.md in the
- * project repo), Custom (10 octave bands, 31.25 Hz .. 16 kHz, -12..+12 dB).
+ * project repo), Custom (10 octave bands, 31.25 Hz .. 16 kHz, -12..+12 dB), Headphone (a GILB/EQ/ file's
+ * peaking filters, AutoEq's ParametricEQ format: ui/eq_page.c reads it on core A, eq_file_t below).
  */
 #ifndef RECHORD_EQ_H
 #define RECHORD_EQ_H
@@ -18,7 +19,14 @@
 
 /* stock's mode numbers and order (MINIV390: RKEQAdjust 0x03089B80, its TBB table at 0x03089C2C; the
  * names are string ids 0xF8..0xFF, "Disabled" .. "Custom") */
-enum { EQ_OFF = 0, EQ_RETRO, EQ_BASS, EQ_HEAVY, EQ_POP, EQ_JAZZ, EQ_UNIQUE, EQ_CUSTOM, EQ_MODES };
+enum { EQ_OFF = 0, EQ_RETRO, EQ_BASS, EQ_HEAVY, EQ_POP, EQ_JAZZ, EQ_UNIQUE, EQ_CUSTOM, EQ_FILE, EQ_MODES };
+
+/* Headphone (EQ_FILE): up to EQ_BANDS peaking sections as core A read them from GILB/EQ/<name>.txt (centre
+ * in quarter Hz, 1/2Q and A = 10^(dB/40) and 1/A in Q30), in the A/B shared block (audio_shared.h eq_file);
+ * seq changes with every file read, so the same mode with another file is a new curve (eq_set). */
+typedef struct { uint32_t hz4, kq, A, iA; } eq_sec_t;
+typedef struct { uint32_t n, seq; eq_sec_t s[EQ_BANDS]; } eq_file_t;
+extern const eq_file_t *eq_file_src;      /* where plan() reads them (b_eq.c sets it; 0: none) */
 
 /* Stock's presets as the fewest sections (eq_design.c k_fit; at 32 kHz and up): each curve's RBJ peaking
  * sections with a free centre, Q and gain, fitted by snowsky_echo_mini tests/eqfit.c (MINIV390.IMG) to
@@ -49,7 +57,7 @@ enum { EQ_OFF = 0, EQ_RETRO, EQ_BASS, EQ_HEAVY, EQ_POP, EQ_JAZZ, EQ_UNIQUE, EQ_C
 /* The sections each mode runs at 44.1 kHz (the fits above), for core A's CPU budget (services/cpuclk.c);
  * Custom: all ten (its equal neighbours may merge: eq_design.c). Core B counts the design itself. */
 #define EQ_PRESET_SECTIONS { 0, EQ_FIT_N(EQ_RETRO), EQ_FIT_N(EQ_BASS), EQ_FIT_N(EQ_HEAVY), EQ_FIT_N(EQ_POP), \
-                             EQ_FIT_N(EQ_JAZZ), EQ_FIT_N(EQ_UNIQUE), EQ_BANDS }
+                             EQ_FIT_N(EQ_JAZZ), EQ_FIT_N(EQ_UNIQUE), EQ_BANDS, EQ_BANDS }
 
 /* Core-B QEMU instructions per output frame (stereo): EQ_INSN_FRAME + EQ_INSN_SECTION per section in
  * use, rounded up from the measured 9.9 + 26.5 a section (QEMU b-cpi=2.6, the EQ's own cycles a frame

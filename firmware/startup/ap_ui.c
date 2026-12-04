@@ -471,6 +471,8 @@ static void usb_out_off(void)
     }
 }
 
+void ap_eq(int a, int i);            /* startup/ap_ovl.c: -3, the Headphone EQ's file (ui/eq_page.c) */
+
 static void usb_session(void)
 {
     const usb_lun_t luns[2] = {
@@ -534,10 +536,13 @@ static void usb_session(void)
         }
     }
     if (config_reload_if_changed()) {    /* the PC's edit wins over our copy (services/config.c) */
+        if (g_cfg.eq == 8)               /* (Headphone: its file again, for core B) */
+            ap_eq(-3, 0);
+        audio_eq();                      /* (the EQ as the PC set it: now, not at the next track) */
         queue_set_mode(g_cfg.play);
         audio_set_volume_db(g_cfg.volume == CFG_VOLUME_MUTE ? -90 : g_cfg.volume);
         theme_apply();
-        log_printf("cfg: changed on the PC, read again: play %s, volume %d (bt=, display=: at the next start)",
+        log_printf("cfg: changed on the PC, read again: play %s, volume %d",   /* (bt=, display=: next start) */
                    queue_mode_name(g_cfg.play), g_cfg.volume);
     }
     if (wr && ap_config_look() > 0) {    /* GILB/LOOK.TXT: what GILB's Land selected (it may not write
@@ -1479,6 +1484,8 @@ void ap_ui_loop(void)
     queue_set_mode(g_cfg.play);
     audio_set_volume_db(g_cfg.volume == CFG_VOLUME_MUTE ? -90 : g_cfg.volume);
     log_printf("cfg: play %s, volume %d, resume %u", queue_mode_name(g_cfg.play), g_cfg.volume, g_cfg.resume);
+    if (g_cfg.eq == 8)               /* Headphone: its GILB/EQ/ file read for core B (ui/eq_page.c) */
+        ap_eq(-3, 0);
     cpuclk_boot();               /* the CPU point record of this build's earlier boots (services/cpuclk.h) */
     g_lib.data = g_cfg.libdata;
     ap_lib_boot();               /* the library: Internal's index read, its refresh asked for if due */

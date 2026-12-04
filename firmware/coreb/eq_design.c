@@ -80,19 +80,22 @@ static int32_t divq(int64_t num, int32_t den)                /* num / den, round
     return (int32_t)((num + (num >= 0 ? den / 2 : -(den / 2))) / den);
 }
 
-/* sin and cos of h in [0, pi/2) (Q30) by their series: 7 terms each, the next under 2^-32 */
+/* sin and cos of h in [0, pi/2) (Q30) by their series: 7 terms each, the next under 2^-32. In 64 bits:
+ * h^2 and a term times h^2 pass 2 (Q30's int32 limit) from h ~ 1.25 (17.5 kHz at 44.1 kHz), which
+ * wrapped (sin 19 kHz at 44.1 kHz came out 1.58: a Headphone EQ file's top filter, 2026-12-04); below
+ * that the words are the same as before. */
 static void sincos_h(int32_t h, int32_t *s, int32_t *c)
 {
-    int32_t h2 = mulq(h, h, 30), ts = h, tc = ONE, sv = h, cv = ONE;
+    int64_t h2 = ((int64_t)h * h + (1 << 29)) >> 30, ts = h, tc = ONE, sv = h, cv = ONE;
 
     for (int k = 1; k <= 7; k++) {
-        ts = -mulq(ts, h2, 30) / (2 * k * (2 * k + 1));
-        tc = -mulq(tc, h2, 30) / ((2 * k - 1) * 2 * k);
+        ts = -((ts * h2 + (1 << 29)) >> 30) / (2 * k * (2 * k + 1));
+        tc = -((tc * h2 + (1 << 29)) >> 30) / ((2 * k - 1) * 2 * k);
         sv += ts;
         cv += tc;
     }
-    *s = sv;
-    *c = cv;
+    *s = (int32_t)sv;
+    *c = (int32_t)cv;
 }
 
 /* half the angle of hz4 / 4 Hz at rate: pi f / rate = pi hz4 / (4 rate), Q30, rounded (hz4 < 2 rate) */
@@ -188,6 +191,8 @@ static uint32_t inv(uint32_t A)                                /* 2^60 / A, roun
 
 static int below(uint32_t hz4, uint32_t rate) { return hz4 * 5u < 9u * rate; }   /* hz < 0.45 rate */
 
+const eq_file_t *eq_file_src;
+
 static int plan(eq_plan_t *p, unsigned mode, const int8_t *gain, uint32_t rate)
 {
     p->n = p->np = 0;
@@ -241,6 +246,20 @@ static int plan(eq_plan_t *p, unsigned mode, const int8_t *gain, uint32_t rate)
                 if (k_fit[i].mode == mode)
                     add(p, k_fit[i].hz4, k_fit[i].kq, k_fit[i].A, inv(k_fit[i].A));
         /* (the peak's points rising: stock's rows are) */
+    } else if (mode == EQ_FILE && eq_file_src) {                  /* Headphone: the file's sections as read */
+        const eq_file_t *f = eq_file_src;
+
+        for (unsigned k = 0; k < f->n && k < EQ_BANDS; k++) {
+            uint32_t h = f->s[k].hz4;
+            int j;
+
+            if (!below(h, rate) || f->s[k].A == ONE || !f->s[k].A || !f->s[k].iA)
+                continue;                                         /* (0 dB: the identity) */
+            add(p, h, f->s[k].kq, f->s[k].A, f->s[k].iA);
+            for (j = p->np++; j > 0 && p->pk[j - 1] > h; j--)    /* (the peak's points rising) */
+                p->pk[j] = p->pk[j - 1];
+            p->pk[j] = h;
+        }
     }
     return p->n;
 }

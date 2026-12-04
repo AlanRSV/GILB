@@ -1789,8 +1789,12 @@ typedef struct {
 extern const page_t pg_eq;
 static void apply_play(void) { queue_set_mode(g_cfg.play); }
 static void open_eq(void) { nav_push(&pg_eq, 0); }
+void ap_eq(int a, int i);                /* startup/ap_ovl.c */
+static void open_hp(void);
 static void apply_eq(void)
 {
+    if (g_cfg.eq == 8)                     /* Headphone: its file read (core B told), then the files' list */
+        ap_eq(-3, 0), ap_later(open_hp);
     audio_eq();
     if (g_cfg.eq == 7)                     /* Custom: its bands, once the list has closed */
         ap_later(open_eq);
@@ -1822,16 +1826,32 @@ static void look_set(void)
 
 /* Display > Layout: the Look that is on's (g_cfg.layout[look]): Built-in, or a GILB/LAYOUTS/ file, listed
  * when the picker opens (the lay overlay reads the folder). */
-static char s_lay_names[LAY_FILES + 1][LAY_NAME];
-static uint8_t s_lay_cnt, s_lay_pick;
+char g_lay_names[LAY_FILES + 1][LAY_NAME];   /* (also the Headphone EQ's list: ui/eq_page.c) */
+uint8_t g_lay_cnt, g_lay_pick;
 uint8_t g_lay_own;                       /* (ui/layout.h: set by the lay overlay) */
 
 static void lay_list(void)
 {
-    int r = ap_lay_scan(s_lay_names, LAY_FILES + 1);   /* (no overlay: an empty list) */
+    int r = ap_lay_scan(g_lay_names, LAY_FILES + 1);   /* (no overlay: an empty list) */
 
-    s_lay_cnt = (uint8_t)(r > 0 ? r : 0);
-    s_lay_pick = (uint8_t)(r > 0 ? r >> 8 : 0);
+    g_lay_cnt = (uint8_t)(r > 0 ? r : 0);
+    g_lay_pick = (uint8_t)(r > 0 ? r >> 8 : 0);
+}
+
+static const set_t *s_edit;              /* (the choice list's setting: below) */
+extern const page_t pg_choice;
+/* EQ > Headphone: GILB/EQ/'s files (Echo Library writes them) in the Layout picker's list */
+/* (the list, the pick and its toasts: ui/eq_page.c eq_file, in the usbout overlay) */
+static void hp_apply(void) { ap_eq(-4, 0); }
+static const set_t k_hp = { ICON_EQ, S_LAYOUT, 0, 0, "Headphone", &g_lay_pick, 0, hp_apply };
+
+static void open_hp(void)
+{
+    ap_eq(-2, 0);
+    if (g_lay_cnt) {
+        s_edit = &k_hp;
+        nav_push(&pg_choice, 0);
+    }
 }
 
 static void lay_apply(void)
@@ -1839,8 +1859,8 @@ static void lay_apply(void)
     char *cur = g_cfg.layout[g_cfg.look ? 1 : 0];
 
     cur[0] = 0;
-    if (s_lay_pick && s_lay_pick < s_lay_cnt)
-        memcpy(cur, s_lay_names[s_lay_pick], LAY_NAME);
+    if (g_lay_pick && g_lay_pick < g_lay_cnt)
+        memcpy(cur, g_lay_names[g_lay_pick], LAY_NAME);
     g_lay_key = -1, g_lscr_id = 0;
     ap_lay_load();
     frame_invalidate();                       /* (parsed again at the next draw) */
@@ -1857,11 +1877,11 @@ static uint8_t s_bun[LAY_FILES], s_bun_n, s_look0, s_th0[2];
 static void look_list(void)
 {
     s_bun_n = 0;
-    lay_list();                           /* (GILB/LAYOUTS/'s names: s_lay_names[1..]) */
+    lay_list();                           /* (GILB/LAYOUTS/'s names: g_lay_names[1..]) */
     for (int r = 0; r < 2; r++)
         for (int i = 0; theme_name_look(r, i) && i < 0x80 && s_bun_n < LAY_FILES; i++)
-            for (int k = 1; k < s_lay_cnt; k++)
-                if (!strcasecmp(theme_name_look(r, i), s_lay_names[k])) {
+            for (int k = 1; k < g_lay_cnt; k++)
+                if (!strcasecmp(theme_name_look(r, i), g_lay_names[k])) {
                     s_bun[s_bun_n++] = (uint8_t)(r << 7 | i);
                     break;
                 }
@@ -1944,7 +1964,7 @@ static const set_t g_playback[] = {
     { ICON_NOTE, S_CYCLE, 2, 1, "Show", &g_cfg.tags, n_show },
     /* the EQ (coreb/eq.h): stock's list, applied as it is picked (crossfaded on core B); Custom opens
      * its bands */
-    { ICON_EQ, S_CHOICE, 8, 0, "EQ", &g_cfg.eq, g_eq_names, apply_eq },
+    { ICON_EQ, S_CHOICE, 9, 0, "EQ", &g_cfg.eq, g_eq_names, apply_eq },
     /* the tags' ReplayGain, on core B: applied at once (audio_shared.h rg_src) */
     { ICON_SPEAKER, S_CYCLE, 3, 0, "ReplayGain", &g_cfg.rg, n_rg },
     { ICON_LIBRARY, S_CYCLE, 2, LIB_DATA_SD, "Library data", &g_cfg.libdata, n_libdata, apply_libdata },   /* library */
@@ -1952,7 +1972,7 @@ static const set_t g_playback[] = {
 static const set_t g_display[] = {
     { ICON_SUN, S_LOOK, 2, 0, "Look", &g_cfg.look, n_look, look_set },   /* Modern, Retro (ui/retro.c), or a bundle */
     { ICON_SUN, S_THEME, 0, 0, "Theme", &g_cfg.theme, 0, theme_apply },
-    { ICON_SUN, S_LAYOUT, 0, 0, "Layout", &s_lay_pick, 0, lay_apply },   /* (docs/LAYOUTS.md) */
+    { ICON_SUN, S_LAYOUT, 0, 0, "Layout", &g_lay_pick, 0, lay_apply },   /* (docs/LAYOUTS.md) */
     { ICON_UPDATE, S_DO, 0, 0, "Refresh themes", 0, 0, theme_refresh },   /* (RECHORD/THEMES/: theme/theme_store.c) */
     { ICON_SUN, S_SLIDER, 8, 8, "Brightness", &g_cfg.brightness, 0, apply_bright },
     { ICON_MOON, S_CHOICE, 5, 1, "Screen off after", &g_cfg.screen_off, n_screen },
@@ -2156,7 +2176,7 @@ static int s_preview = -1;
 
 static int ch_count(void)
 {
-    return s_edit->kind == S_THEME ? theme_count() : s_edit->kind == S_LAYOUT ? s_lay_cnt :
+    return s_edit->kind == S_THEME ? theme_count() : s_edit->kind == S_LAYOUT ? g_lay_cnt :
            s_edit->kind == S_LOOK ? 2 + s_bun_n : s_edit->n;
 }
 
@@ -2165,7 +2185,7 @@ static void ch_row(int i, row_t *r)
     r->id = (uint16_t)i;
     r->flags = R_RADIO | (i == s_orig ? R_ON : 0);
     snprintf(r->text, sizeof r->text, "%s", s_edit->kind == S_THEME ? theme_name(i) :
-             s_edit->kind == S_LAYOUT ? s_lay_names[i] :
+             s_edit->kind == S_LAYOUT ? g_lay_names[i] :
              s_edit->kind == S_LOOK && i >= 2 ? theme_name_look(s_bun[i - 2] >> 7, s_bun[i - 2] & 0x7F) : s_edit->names[i]);
 }
 

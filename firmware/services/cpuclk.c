@@ -113,9 +113,10 @@ static uint32_t insn_per_frame(const as_track_t *t, uint32_t extra)
 
 unsigned cpuclk_point_for(as_track_t *t, uint32_t extra, int usb_out)
 {
-    /* the EQ's sections (coreb/eq.h: the presets' counts; Custom as all ten, its edits come later) */
+    /* the EQ's sections (coreb/eq.h: the presets' counts; Custom and Headphone as all ten: core A's
+     * resident code has no room to count a Headphone file's, and the higher point is the safe side) */
     static const uint8_t k_n[EQ_MODES] = EQ_PRESET_SECTIONS;
-    uint32_t n = k_n[g_cfg.eq & 7u];
+    uint32_t n = k_n[g_cfg.eq < EQ_MODES ? g_cfg.eq : 0u];
 
     /* core B works out from this how many EQ sections fit at the point it plays at (b_eq.c room) */
     t->eq = insn_per_frame(t, extra);
@@ -252,7 +253,7 @@ void cpuclk_prepare(void)
         return;                              /* (not now: the next track's queue tries again) */
     s_periph = 1;
     if (bootcrumb_hp_set(s_rec, REC_PERIPH) != 0) {
-        log_printf("cpuclk: the gating's record could not be written: no gating (the FLAC point stays off)");
+        log_printf("cpuclk: gating record not written: no gating, no FLAC point");
         return;
     }
     panel_io_sync();

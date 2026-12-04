@@ -240,11 +240,12 @@ int __wrap_usb_out_set_volume(int db)
 /* The Custom EQ editor (ui/screens.c pg_eq, ui/eq_page.c) is in the usbout overlay: USB-C earphones
  * keep it in the window while they are on, so the editor never evicts them (any other overlay would,
  * at every main-loop pass). Refused (damaged: ovl.c logs why): the page stays blank; BACK held leaves it. */
-void ap_eq(int a, int i)             /* the page's act; its draw with a = -1 */
+void ap_eq(int a, int i)             /* the page's act; its draw with a = -1; the Headphone EQ's files
+                                      * with a = EQ_HP_* (ui/eq_page.c eq_file) */
 {
     int n;
 
-    if (a < 0)                           /* (its layout first: lay shares the window with usbout) */
+    if (a == -1)                           /* (its layout first: lay shares the window with usbout) */
         lay_screen_els(LS_EQ, &n);
     GATE_V(ovl_get, OVL_USBOUT, usbout_api_t, eq(a, i));
 }

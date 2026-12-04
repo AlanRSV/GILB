@@ -253,6 +253,10 @@ host-tests:
 	$(HOSTCC) -O2 -Wall -Werror -D__udivmoddi4=my_udivmoddi4 -o build/host/test_udiv64 \
 	  firmware/libc/tests/test_udiv64.c firmware/libc/udiv64.c
 	build/host/test_udiv64
+	$(HOSTCC) -O2 -w -no-pie -Ifirmware -Ifirmware/ui -Ifirmware/drivers -Ifirmware/services -Ifirmware/theme \
+	  -Ifirmware/coreb -o build/host/test_eq_file firmware/coreb/tests/test_eq_file.c -lm \
+	  -Wl,--unresolved-symbols=ignore-all    # (the Headphone EQ: core A's reader, core B's design)
+	build/host/test_eq_file
 
 # Tag reader (firmware/services/tags.c): fixtures, expected fields, rd() cost,
 # fuzz under ASan/UBSan. FUZZ=<iterations> SEED=<n> GAPLESS=<dir> optional.

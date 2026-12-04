@@ -1527,6 +1527,12 @@ static void as_init(void)
     audio_eq();
 }
 
+eq_file_t *audio_eq_file(void)               /* where the Headphone EQ's sections go (ui/eq_page.c) */
+{
+    as_init();                               /* (once: the block cleared before anything is written) */
+    return &AS->eq_file;
+}
+
 void audio_eq(void)                          /* g_cfg's EQ changed: core B takes it (coreb/b_eq.c) */
 {
     __asm__ volatile ("dmb" ::: "memory");   /* (the curve before the count that publishes it) */

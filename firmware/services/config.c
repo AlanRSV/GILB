@@ -30,7 +30,7 @@ static const char *const k_cpu[] = { "auto", "max" };
 static const char *const k_display[] = { "pio", "vop", "dma", "gpio", "auto" };
 static const char *const k_hifi[] = { "auto", "off", "verify" };      /* AS_HIFI_* */
 static const char *const k_cpu_b[] = { "96", "auto", "stock" };       /* CFG_CPU_B_* */
-const char *const g_eq_names[8] = { "Off", "Retro", "Bass", "Heavy", "Pop", "Jazz", "Unique", "Custom" };
+const char *const g_eq_names[9] = { "Off", "Retro", "Bass", "Heavy", "Pop", "Jazz", "Unique", "Custom", "Headphone" };
 static const char *const k_libdata[] = { "sd", "internal" };          /* LIB_DATA_* (library) */
 static const char *const k_rg[] = { "off", "track", "album" };        /* replaygain= */
 static const char *const k_clock[] = { "12", "24", "off" };           /* clock= (CFG_CLOCK_*) */
@@ -70,6 +70,7 @@ void config_defaults(void)
     g_cfg.retro_theme = 0;                   /* LCD (Look: Retro's own list) */
     g_cfg.layout[0][0] = g_cfg.layout[1][0] = 0;   /* Built-in */
     g_cfg.eq = 0;                            /* Off, Custom flat */
+    g_cfg.eq_file[0] = 0;
     g_cfg.rg = 0;                            /* ReplayGain off */
     g_cfg.clock = CFG_CLOCK_12;
     memset(g_cfg.eq_gain, 0, sizeof g_cfg.eq_gain);
@@ -143,8 +144,10 @@ OVL_TEXT(lay) static void set(const char *k, const char *v)
         g_cfg.hifi = (uint8_t)i;
     else if (!strcmp(k, "cpu_b") && (i = pick(v, k_cpu_b, 3)) >= 0)
         g_cfg.cpu_b = (uint8_t)i;
-    else if (!strcmp(k, "eq") && (i = pick(v, g_eq_names, 8)) >= 0)
+    else if (!strcmp(k, "eq") && (i = pick(v, g_eq_names, 9)) >= 0)
         g_cfg.eq = (uint8_t)i;
+    else if (!strcmp(k, "eq_file"))
+        snprintf(g_cfg.eq_file, sizeof g_cfg.eq_file, "%s", v);
     else if (!strcmp(k, "eq_gains")) {     /* up to 10, comma-separated (core B and the editor take
                                             * -12..12 only: coreb/eq_design.c, ui/eq_page.c) */
         for (i = 0; i < 10 && *v; i++) {
@@ -369,9 +372,9 @@ static int text_of(char *t, unsigned long cap)
             return n + d;
         n += d;
     }
-    n += snprintf(t + n, cap - (unsigned long)n, "replaygain=%s\nclock=%s\nalbum_grid=%s\nlook=%s\neq=%s\neq_gains=",
+    n += snprintf(t + n, cap - (unsigned long)n, "replaygain=%s\nclock=%s\nalbum_grid=%s\nlook=%s\neq=%s\neq_file=%s\neq_gains=",
                   k_rg[g_cfg.rg % 3u], k_clock[g_cfg.clock % 3u], k_grid[g_cfg.grid & 1u], k_look[g_cfg.look & 1u],
-                  g_eq_names[g_cfg.eq & 7u]);
+                  g_eq_names[g_cfg.eq < 9u ? g_cfg.eq : 0u], g_cfg.eq_file);
     for (int k = 0; k < 10; k++)                    /* (40 B at most: the text stays far below cap) */
         n += snprintf(t + n, cap - (unsigned long)n, "%d,", g_cfg.eq_gain[k]);
     t[n - 1] = '\n';                                /* (the last comma) */

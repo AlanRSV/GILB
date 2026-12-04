@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 
+#include "coreb/eq.h"               /* eq_file_t */
+
 /* Core-B RAM, as stock's decoder images use it: code (+ read-only data) in the
  * 128 KiB code RAM at 0x01000000 (core B sees it at 0), everything written in the
  * data RAM from 0x01020000 (stock: SP 0x01022000, data segments at 0x01020000):
@@ -41,7 +43,7 @@
 #define AS_LLI            (AS_PCM_RING - 0x100u)   /* 8 x 28 B, just below the ring (SRAM ends at 0x030A0000) */
 
 #define AS_MAGIC          0x4F445541u   /* "AUDO" */
-#define AS_VERSION        15u
+#define AS_VERSION        16u
 #define AS_QUEUE          4u
 
 enum { AS_CODEC_FLAC = 1, AS_CODEC_WAV = 2, AS_CODEC_MP3 = 3, AS_CODEC_AIFF = 4, AS_CODEC_AAC = 5, AS_CODEC_ALAC = 6,
@@ -199,6 +201,8 @@ typedef struct {
     /* ReplayGain: the system address of g_cfg.rg (0 off, 1 track, 2 album); B reads it every decode
      * step, so a change applies at once, the queued tracks included */
     volatile uint32_t rg_src;        /* A */
+    /* Headphone EQ (EQ_FILE): A writes the file's sections (ui/eq_page.c), then bumps eq_seq */
+    eq_file_t eq_file;
 } audio_shared_t;
 
 /* hifi_mode: auto = the HIFI block for FLAC LPC, APE's NN filters and ALAC's LPC, each once its
