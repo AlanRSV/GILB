@@ -387,13 +387,13 @@ If GILB won't start, the player shows "USB recovery (boot ROM)". Ask the user to
 
 ## State of the to-do list
 
-Everything is committed and pushed (2026-12-02). The last firmware change is **c0be532** (Huge-font titles fall back to Large; before it 183bb37 and a0177e7, the idle screen keeps
-the body gradient when header and background are one colour); the release is built from **96667c3**. 8 GB
-release build: core A 3376 B free (floor 3072), RAM 436 B free; 512 MB 3468 free, RAM 468. GILB's Land's last
+Everything is committed and pushed (2026-12-04). The last firmware change is **c092893** (resume at power-on mounts the SD card first; a cable back within 3 s after "Charge only" isn't asked again; the simulator's `cableout` script command), before it **c0be532** (Huge-font titles fall back to Large; before it 183bb37 and a0177e7, the idle screen keeps
+the body gradient when header and background are one colour); the release is built from **c092893**. 8 GB
+release build: core A 3236 B free (floor 3072), RAM 428 B free; 512 MB 3328 free, RAM 460. GILB's Land's last
 change is **8648878** (Huge font preview); Echo Library's is **0b36d53** (Library health's Fix all: every no-choice fix in one go; before it 6faf0a7, the dark redesign: black with red, green or white accents, from the Claude Design PDF; before it a599e07, easier playlist building; then a96b599, its theme and layout editors moved to
 GILB's Land).
 
-Releases on GitHub (AlanRSV/GILB): **v2026.12.03** (Latest, both boards: Retro Cyrillic via RETRO.BIN, steadier battery percent), **v2026.12.02.2** (both boards: v2026.12.02 plus the Huge-font, cable-question and spectrum fixes), **v2026.12.02** (both boards: the new look Spine / Ghost, the idle
+Releases on GitHub (AlanRSV/GILB): **v2026.12.04** (Latest, both boards: liky's fixes, resume from the SD card and a phone charger that cuts out; `build/release-2026.12.04/`, HIFIEC90.IMG 1F2257F8...281D, MINIV900.IMG 5BC18A9E...E983; checked in the simulator only, not flashed on the user's player first, at the user's word), **v2026.12.03** (both boards: Retro Cyrillic via RETRO.BIN, steadier battery percent), **v2026.12.02.2** (both boards: v2026.12.02 plus the Huge-font, cable-question and spectrum fixes), **v2026.12.02** (both boards: the new look Spine / Ghost, the idle
 screen, gradients, more layout options; tested on the user's 8 GB player, the 512 MB image only in the
 simulator), **v2026.12.01** (both boards; the 512 MB board out of beta) and **v2026.11.25** (the first, 8 GB
 only). Every beta and early-beta pre-release is deleted (tags kept). Each release is also posted in Discord's
