@@ -304,6 +304,10 @@ module player_ghost() {
 module ref_front_part() { multmatrix(ref_matrix) import(ref_front); }
 module ref_back_part()  { multmatrix(ref_matrix) import(ref_back); }
 
+// Turn a front half over to print face-down. A rotation, never a mirror:
+// mirror([0,0,1]) would print the mirror image, with the openings on the wrong side.
+module turn_over() { translate([0, cav_l, 0]) rotate([180, 0, 0]) children(); }
+
 module fit_test() {
   intersection() {
     back_half();
@@ -314,10 +318,10 @@ module fit_test() {
 if (part == "back") {
   translate([0, 0, -z0]) back_half();
 } else if (part == "front") {
-  translate([0, 0, z1]) mirror([0, 0, 1]) front_half();
+  translate([0, 0, z1]) turn_over() front_half();
 } else if (part == "both") {
   translate([0, 0, -z0]) back_half();
-  translate([0, out_l + 15, z1]) mirror([0, 0, 1]) front_half();
+  translate([0, out_l + 15, z1]) turn_over() front_half();
 } else if (part == "assembled") {
   player_ghost();
   color("SteelBlue") back_half();
@@ -339,5 +343,5 @@ if (part == "back") {
     lanyard_loop(lanyard_edge == "left" ? ref_left_x : ref_right_x, ref_back_z);
   }
 } else if (part == "ref_front") {
-  translate([0, 0, ref_front_z]) mirror([0, 0, 1]) ref_front_part();
+  translate([0, 0, ref_front_z]) turn_over() ref_front_part();
 }
