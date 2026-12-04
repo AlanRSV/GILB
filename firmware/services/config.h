@@ -9,7 +9,9 @@
 
 #include <stdint.h>
 
-#define CONFIG_PATH "/Internal/GILB.CFG"
+/* GILB.TXT (2026-12-04): Chromium browsers hide *.cfg files from web pages, so Echo Library could not
+ * see GILB.CFG; services/gilb_move.c renames GILB.CFG (or RECHORD.CFG) to this once, at boot */
+#define CONFIG_PATH "/Internal/GILB.TXT"
 #define LOOK_PATH "/Internal/GILB/LOOK.TXT"   /* GILB's Land's selection after an install (config_look_file) */
 
 enum { CFG_USB_ASK = 0, CFG_USB_DISK, CFG_USB_DAC, CFG_USB_CHARGE };

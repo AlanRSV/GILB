@@ -1,6 +1,6 @@
 /*
  * gilb_move.c -- the firmware's own files under its new name (the user, 2026-11-24: ReChord's fork
- * is GILB): RECHORD.CFG becomes GILB.CFG and a volume's RECHORD/ folder (the library's index,
+ * is GILB): RECHORD.CFG (later GILB.CFG) becomes GILB.TXT and a volume's RECHORD/ folder (the library's index,
  * playlists, the queue, the splash, the themes) becomes GILB/. Run once a volume shows the old
  * name: Internal at boot before the settings and the splash are read (startup/ap_ui.c), the card
  * when the library first looks for its folder there (services/lib_job.c lib_data_dir). In the viz
@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "config.h"
 #include "fs.h"
 #include "log.h"
 
@@ -34,9 +35,14 @@ int gilb_move(int vol)
     char from[24], to[24], a[128], b[128];
     int r = 0, moved = 0;
 
-    if (!vol && !fs_exists("/Internal/GILB.CFG") && fs_exists("/Internal/RECHORD.CFG")) {
-        r = fs_rename("/Internal/RECHORD.CFG", "/Internal/GILB.CFG");
-        log_printf("gilb: RECHORD.CFG -> GILB.CFG: %d", r);
+    if (!vol && !fs_exists(CONFIG_PATH)) {        /* the settings: GILB.TXT (config.h), from either old name */
+        const char *old = fs_exists("/Internal/GILB.CFG") ? "/Internal/GILB.CFG" :
+                          fs_exists("/Internal/RECHORD.CFG") ? "/Internal/RECHORD.CFG" : 0;
+
+        if (old) {
+            r = fs_rename(old, CONFIG_PATH);
+            log_printf("gilb: %s -> %s: %d", old + 10, CONFIG_PATH + 10, r);
+        }
     }
     snprintf(from, sizeof from, "/%s/RECHORD", v);
     snprintf(to, sizeof to, "/%s/GILB", v);

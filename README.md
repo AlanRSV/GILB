@@ -22,7 +22,7 @@ repository is a fork of dragarok's. Who did what, and what GILB owes RECHO: [Cre
 
 **Coming from ReChord?** Install GILB over it as any update. At its first start GILB moves its files
 to their new names: `RECHORD/` becomes `GILB/` (the library's index, playlists, the queue, the splash,
-themes; on the microSD card too, when it is first read) and `RECHORD.CFG` becomes `GILB.CFG`.
+themes; on the microSD card too, when it is first read) and `RECHORD.CFG` becomes `GILB.TXT` (the settings; `GILB.CFG` until 2026-12-04, renamed because browsers hide `.cfg` files).
 Nothing needs setting up again.
 
 <p><b>Modern</b> (here in the Pink theme)</p>

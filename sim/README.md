@@ -13,7 +13,7 @@ the hardware underneath is replaced. You can try a UI change in seconds, without
 | UI, navigation, themes, fonts, toasts, the shortcut layer | the firmware's code, unchanged |
 | Keys | the firmware's input code, fed the key ladder's voltages from your keyboard |
 | Internal storage, microSD card | disk-image files (FAT32), read and written by the firmware's own file system |
-| Library index, favourites, playlists (M3U8), `GILB.CFG`, `ECHOLOG.TXT` | written into the image, so they are still there on the next run |
+| Library index, favourites, playlists (M3U8), `GILB.TXT`, `ECHOLOG.TXT` | written into the image, so they are still there on the next run |
 | Playback | the firmware's queue (shuffle, repeat, skip, seek, pause, volume in dB). Tracks are decoded by **ffmpeg** on the PC, not by core B's decoders |
 | Screen-off timer, power-key screen toggle, hold-power-to-switch-off | as on the device |
 | Battery | always 100 % |
@@ -126,7 +126,7 @@ closed:
 mdir   -i build/sim/internal.img@@1M ::/GILB             # what the firmware wrote
 mtype  -i build/sim/internal.img@@1M ::/ECHOLOG.TXT      # the firmware's log
 mcopy  -i build/sim/internal.img@@1M -s "New Album" ::/  # add music (then Library > Refresh)
-mcopy  -i build/sim/internal.img@@1M ::/GILB.CFG .       # the settings file
+mcopy  -i build/sim/internal.img@@1M ::/GILB.TXT .       # the settings file
 ```
 
 To start fresh, run `mkimage.sh` again.

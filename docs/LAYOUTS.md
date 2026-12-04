@@ -20,7 +20,7 @@ tested on the player.
 
 - Each Look (Settings › Display › Look) has a **Layout** setting: `Built-in`, or a file from
   `GILB/LAYOUTS/<name>.txt` on the internal storage. Modern and Retro remember theirs apart
-  (`layout=` and `retro_layout=` in `GILB.CFG`).
+  (`layout=` and `retro_layout=` in `GILB.TXT`).
 - `Built-in` is the Look's own layout, written in this same format (`ui/layout_text.c`): Spine for
   Modern, Ghost for Retro (since the redesign, 2026-12-02).
 - A file names only the screens it changes (`[np]`, `[list]`, `[header]`, `[question]`, `[slider]`,
@@ -251,7 +251,7 @@ draws it, the photo read from the file as each band is drawn.
 ## On the player
 
 - The parser, Now Playing's drawing and the built-in layouts are their own overlay, `lay`
-  (`startup/ap_ovl.c`, `firmware_ap.ld`), which also reads `GILB.CFG`. It parses once the Look or its
+  (`startup/ap_ovl.c`, `firmware_ap.ld`), which also reads `GILB.TXT`. It parses once the Look or its
   layout changes. When it cannot be had (USB-C earphones hold the window), Now Playing draws Modern's
   hand-made screen, and lists and the header keep the layout parsed last.
 - The parsed layout (`lay_el_t`, 16 bytes an element: `g_lay`, `g_lrow`, `g_lhdr`) and the redraw
