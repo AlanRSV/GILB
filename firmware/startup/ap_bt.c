@@ -50,6 +50,7 @@ static int s_routed;                    /* the volume is the BT volume now */
 static int s_jack_db, s_bt_db;
 
 extern const page_t pg_bt;
+void ap_bt_row(int i, row_t *r), ap_bt_act(int a, int i);   /* startup/ap_ovl.c */
 
 static int same_mac(const uint8_t *a, const uint8_t *b) { return !memcmp(a, b, BT_MAC_LEN); }
 
@@ -101,7 +102,8 @@ const char *bt_state_text(bt_state_t st)
     return st <= BT_CONNECTED ? k[st] : "?";
 }
 
-static void bt_row(int i, row_t *r)
+/* The page's rows and keys are the libtag overlay's (startup/ap_ovl.c ap_bt_row, ap_bt_act). */
+OVL_TEXT(libtag) void bt_row(int i, row_t *r)
 {
     const bt_row_t *b = &s_rows[i < s_nrows ? i : 0];
     bt_state_t st = bt_state();
@@ -164,7 +166,7 @@ static void power_on(void)
     config_save_later();
 }
 
-static void bt_act(int a, int i)
+OVL_TEXT(libtag) void bt_act(int a, int i)
 {
     const bt_row_t *r;
     bt_state_t st = bt_state();
@@ -261,7 +263,7 @@ static const keydef_t k_bt[] = {
 
 const page_t pg_bt = {
     .name = "bluetooth", .kind = PK_LIST, .icon = ICON_BT, .live = 1, .keys = k_bt, .title = "Bluetooth",
-    .count = build, .row = bt_row, .act = bt_act, .verb = bt_verb,
+    .count = build, .row = ap_bt_row, .act = ap_bt_act, .verb = bt_verb,
 };
 
 /* ---- glue ---------------------------------------------------------------------- */

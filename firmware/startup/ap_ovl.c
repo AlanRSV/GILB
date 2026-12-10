@@ -253,10 +253,11 @@ void ap_eq(int a, int i)             /* the page's act; its draw with a = -1; th
 /* ---- dev: the Developer tests (Settings > Developer, ui/screens.c) ------------------------------ */
 
 enum { DEV_DAC_TEST, DEV_USB_CONSOLE, DEV_USB_PROBE, DEV_USB_DETECT, DEV_BT_LISTEN, DEV_TE_PROBE, DEV_HIFI_PROBE,
-       DEV_SELFTEST };
+       DEV_SELFTEST, DEV_DIAG_ROW };
 
 void dac_test_run(void), usb_console_run(void), usb_probe_menu(void), usb_detect_test(void),
      bt_listen_test(void), te_probe_test(void);   /* startup/ap_ui.c */
+void diag_row(int i, row_t *r);                   /* startup/ap_ui.c: Developer > Diagnostics' rows */
 void hifi_probe_test(void);                       /* audio/hifi_probe.c */
 void selftest_run(void);                          /* services/selftest.c */
 
@@ -265,6 +266,7 @@ static void (*const k_dev[])(void) OVL_API(dev) = {
     [DEV_DAC_TEST] = dac_test_run, [DEV_USB_CONSOLE] = usb_console_run, [DEV_USB_PROBE] = usb_probe_menu,
     [DEV_USB_DETECT] = usb_detect_test, [DEV_BT_LISTEN] = bt_listen_test, [DEV_TE_PROBE] = te_probe_test,
     [DEV_HIFI_PROBE] = hifi_probe_test, [DEV_SELFTEST] = selftest_run,
+    [DEV_DIAG_ROW] = (void (*)(void))diag_row,
 };
 OVL_HEADER(dev, OVL_DEV, k_dev);
 
@@ -285,6 +287,18 @@ void ap_bt_listen(void) { dev_run(DEV_BT_LISTEN); }
 void ap_te_probe(void) { dev_run(DEV_TE_PROBE); }
 void ap_hifi_probe(void) { dev_run(DEV_HIFI_PROBE); }
 void ap_self_test(void) { dev_run(DEV_SELFTEST); }
+
+/* Developer > Diagnostics' rows (blank while the window can't be had) */
+void ap_diag_row(int i, row_t *r)
+{
+    void (*const *k)(void) = ovl_get(OVL_DEV);
+
+    if (k) {
+        ovl_hold(1);
+        ((void (*)(int, row_t *))k[DEV_DIAG_ROW])(i, r);
+        ovl_hold(-1);
+    }
+}
 
 /* ---- prg: the program loader (services/programs.c, docs/PROGRAMS.md), in the phase window ------ */
 
@@ -336,15 +350,20 @@ typedef struct {
     void (*np)(int what);
     int (*np_fav)(void);
     void (*data_changed)(void);
+    int (*more)(void);
 } lib_api_t;
 
 static const lib_api_t k_lib OVL_API(lib) = {
     lib_boot, lib_step, lib_vol_event, lib_ui_open, lib_ui_home_value, lib_ui_np, lib_ui_np_fav, lib_data_changed,
+    lib_ui_more,
 };
 OVL_HEADER(lib, OVL_LIB, &k_lib);
 
 #define LIB_CALL(T, dflt, call) ({ const lib_api_t *a_ = ovl_if(OVL_LIB); a_ ? a_->call : (dflt); })
 #define LIB_CALL_V(call) do { const lib_api_t *a_ = ovl_if(OVL_LIB); if (a_) a_->call; } while (0)
+
+/* A library queue's next tracks (services/queue.c queue_more) */
+int ap_lib_more(void) { return LIB_CALL(int, 0, more()); }
 
 static void lib_state(void)          /* what the volumes are now, for the library */
 {
@@ -423,7 +442,13 @@ OVL_HEADER(lbuild, OVL_LBUILD, &k_lbuild);
 typedef int (*libtag_read_t)(uint32_t (*rd)(void *, uint32_t, void *, uint32_t), void *u, uint32_t size, int kind,
                              void *out);
 int tags_read_ext(uint32_t (*rd)(void *, uint32_t, void *, uint32_t), void *u, uint32_t size, int kind, void *out);
-static const libtag_read_t k_libtag OVL_API(libtag) = tags_read_ext;
+void bt_row(int i, row_t *r), bt_act(int a, int i);   /* startup/ap_bt.c: the Bluetooth page's */
+typedef struct {
+    libtag_read_t read;
+    void (*bt_row)(int i, row_t *r);
+    void (*bt_act)(int a, int i);
+} libtag_api_t;
+static const libtag_api_t k_libtag OVL_API(libtag) = { tags_read_ext, bt_row, bt_act };
 OVL_HEADER(libtag, OVL_LIBTAG, &k_libtag);
 
 /* The window is the USB-C earphones' while they are on: the walk then reads the basic tags. */
@@ -438,16 +463,20 @@ int ap_lib_tags_ok(void)
  * duration too; -2 when the window cannot be had now (the walk falls back, reads it again later). */
 int ap_lib_tags(uint32_t (*rd)(void *, uint32_t, void *, uint32_t), void *u, uint32_t size, int kind, void *out)
 {
-    const libtag_read_t *a;
+    const libtag_api_t *a;
     int r;
 
     if (!ap_lib_tags_ok() || !(a = ovl_get(OVL_LIBTAG)))
         return -2;
     ovl_hold(1);
-    r = (*a)(rd, u, size, kind, out);
+    r = a->read(rd, u, size, kind, out);
     ovl_hold(-1);
     return r;
 }
+
+/* Settings > Bluetooth's rows and keys (blank while USB-C earphones hold the window) */
+void ap_bt_row(int i, row_t *r) { GATE_V(ovl_get, OVL_LIBTAG, libtag_api_t, bt_row(i, r)); }
+void ap_bt_act(int a, int i) { GATE_V(ovl_get, OVL_LIBTAG, libtag_api_t, bt_act(a, i)); }
 
 /* ---- npx: Now Playing's Lyrics and Up Next views (ui/np_extra.h), in the modes' window -------- */
 

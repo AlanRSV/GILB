@@ -72,14 +72,14 @@ int player_open(const char *path)
     dir[dl] = 0;
     strcpy(s_name, slash + 1);
     s_open = 0;
-    for (int page = 0, more = 1; more; page++) {     /* find the file's ref */
-        if ((n = dirlist_load(dl ? dir : "/", NULL, page, &more)) < 0)
+    for (int skip = 0, more = 1; more; skip += n) {  /* find the file's ref, and its listing page */
+        if ((n = dirlist_load(dl ? dir : "/", NULL, skip, &more)) < 0)
             return PLAYER_ERR;
         for (int i = 0; i < n; i++)
             if (!dirlist_is_dir(i) && !strcmp(dirlist_name(i), s_name)) {
                 fs_ref_t start = *dirlist_ref(i);
 
-                if (queue_from_folder(dir, NULL, &start, &incomplete) != 0 || !queue_count())
+                if (queue_from_folder(dir, NULL, &start, skip, &incomplete) != 0 || !queue_count())
                     return PLAYER_ERR;
                 snprintf(s_src, sizeof s_src, "%s", dir);
                 s_tree = 0;
@@ -228,7 +228,7 @@ int player_resume(const char *track)
     clus = strtoul(track + 2, &p, 10);
     if (*p++ != ':')
         return -1;
-    if (kind == 't' ? queue_from_tree(p, NULL, &incomplete) : queue_from_folder(p, NULL, NULL, &incomplete))
+    if (kind == 't' ? queue_from_tree(p, NULL, &incomplete) : queue_from_folder(p, NULL, NULL, 0, &incomplete))
         return -2;
     for (int i = 0; i < queue_count(); i++)
         if (queue_ref(i)->clus == clus) {

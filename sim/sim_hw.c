@@ -328,11 +328,13 @@ int cpuclk_log_selftest(void) { return 0; }   /* (no clock self-test in the simu
 
 static int bt_count(void) { return 1; }
 
-static void bt_row(int i, row_t *r)
+void bt_row(int i, row_t *r)                  /* (also the libtag overlay's table: startup/ap_ovl.c) */
 {
     snprintf(r->text, sizeof r->text, "Bluetooth isn't simulated");
     r->flags = R_OFF;
 }
+
+void bt_act(int a, int i) { }
 
 const page_t pg_bt = {
     .name = "bluetooth", .kind = PK_LIST, .icon = ICON_BT, .keys = k_list, .title = "Bluetooth",
@@ -358,7 +360,7 @@ void usb_dwc2_idle_tick(void) { }
 void usb_dwc2_park(void) { }
 void usb_dwc2_stop(void) { }
 void usb_regs_read(uint32_t r[10]) { memset(r, 0, 10 * sizeof r[0]); }
-int usb_msc_run(const usb_lun_t *luns, unsigned nluns, int (*user_exit)(void),
+int usb_msc_run(usb_lun_t *luns, unsigned nluns, int (*user_exit)(void),
                 uint32_t *rd_sectors, uint32_t *wr_sectors)
 {
     const char *cmd = g_sim_usb_cmd;

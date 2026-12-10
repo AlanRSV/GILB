@@ -538,24 +538,45 @@ const page_t pg_vols = {
     .count = vols_count, .row = vols_row, .act = vols_act, .enter = vols_enter, .verb = vols_verb,
 };
 
-static int s_br_n;
+static int s_br_n, s_br_more;
+static uint8_t s_br_gen;               /* g_dl_gen of our listing */
+static uint16_t s_br_skip[8];             /* each folder level's listing page (dirlist.h): a folder with
+                                           * more than DL_MAX entries shows them a page at a time, the
+                                           * last row going to the next page (until 2026-12-09 only the
+                                           * first page could be seen) */
+static uint16_t *s_br_at = s_br_skip;      /* this level's (br_load) */
+#define BR_SKIP (*s_br_at)
 
 static void br_load(void)
 {
-    int more, n = dirlist_load(s_path, NULL, 0, &more);
+    int more, n;
+
+    s_br_at = &s_br_skip[nav_arg() & 7];
+    n = dirlist_load(s_path, NULL, BR_SKIP, &more);
 
     if (n < 0)
         log_printf("browser: list '%s' failed (%d)", s_path, n);
     s_br_n = n < 0 ? 0 : n;
+    s_br_more = n > 0 && more;
+    s_br_gen = g_dl_gen;
 }
 
-static int br_count(void) { return s_br_n; }
+/* The page's entries, then "More files" (or, on the last page, the first again) */
+static int br_count(void) { return s_br_n + (s_br_more || BR_SKIP); }
 
 static void br_row(int i, row_t *r)
 {
     uint32_t clus;
     int dir = dirlist_is_dir(i);
 
+    if (i >= s_br_n) {
+        r->id = (uint16_t)i;
+        r->icon = ICON_FOLDER;
+        r->flags = R_CHEV;
+        snprintf(r->text, sizeof r->text, s_br_more ? "More files (from %d)" : "Back to the first files",
+                 BR_SKIP + s_br_n + 1);
+        return;
+    }
     r->id = (uint16_t)i;
     r->icon = dir ? ICON_FOLDER : ICON_NOTE;
     r->flags = dir ? R_CHEV : 0;
@@ -590,6 +611,8 @@ static void br_enter(int first)
 {
     int k;
 
+    if (first)
+        s_br_skip[nav_arg() & 7] = 0;    /* (a folder opens at its first page) */
     br_load();                            /* (again on return: a play queue reuses the listing) */
     if ((k = br_playing()) >= 0 && (first || nav_below() != &pg_br))
         nav_set_cursor(k);                /* the library opens at the playing track */
@@ -606,6 +629,10 @@ static void br_leave(void)
 
 static void br_tick(void)
 {
+    if (s_br_gen != g_dl_gen) {           /* the play queue read another folder (its next tracks) */
+        br_load();
+        list_reload();
+    }
     if (!strcmp(g_cfg.browse, s_path))
         g_cfg.cursor = (uint16_t)nav_cursor();
 }
@@ -619,7 +646,16 @@ static void br_act(int a, int i)
 {
     char full[300];
 
-    if (i >= s_br_n || br_join(full, sizeof full, dirlist_name(i)))
+    if (i >= s_br_n) {                    /* "More files": the next page, or the first again */
+        if (a == A_OPEN) {
+            BR_SKIP = (uint16_t)(s_br_more ? BR_SKIP + s_br_n : 0);
+            br_load();
+            nav_set_cursor(0);
+            list_reload();
+        }
+        return;
+    }
+    if (br_join(full, sizeof full, dirlist_name(i)))
         return;
     if (a == A_OPEN && dirlist_is_dir(i)) {
         if (strlen(full) < sizeof s_path) {
@@ -643,7 +679,7 @@ static void br_act(int a, int i)
 static const char *br_verb(int i, int hold)
 {
     if (i >= s_br_n)
-        return "";
+        return hold ? "" : "OPEN";
     return hold ? "PLAY ALL" : dirlist_is_dir(i) ? "OPEN" : "PLAY";
 }
 
@@ -1530,11 +1566,14 @@ static void q_title(char *o, int cap)
     snprintf(o, (unsigned)cap, "Queue  %u / %u", st.seq ? (unsigned)st.track.index + 1u : 0u, (unsigned)queue_count());
 }
 
+static int q_count(void) { return queue_count() - queue_first(); }   /* (rows: the tracks held) */
+
 static void q_row(int i, row_t *r)
 {
     char name[FS_NAME_MAX];
     audio_status_t st;
 
+    i += queue_first();
     audio_status(&st);
     r->id = (uint16_t)i;
     r->num = (uint16_t)(i + 1);
@@ -1549,12 +1588,12 @@ static void q_enter(int first)
 
     audio_status(&st);
     if (first && st.seq)
-        nav_set_cursor((int)st.track.index);
+        nav_set_cursor((int)st.track.index - queue_first());
 }
 
 static void q_act(int a, int i)
 {
-    if (a == A_OPEN && i < queue_count()) {
+    if (a == A_OPEN && (i += queue_first()) < queue_count()) {
         log_printf("ui: queue: play %d: %d", i, audio_play(i));
         if (nav_find(&pg_np) >= 0)
             nav_pop_to(nav_find(&pg_np) + 1);
@@ -1567,7 +1606,7 @@ static const char *q_verb(int i, int hold) { return hold ? "" : "PLAY"; }
 
 const page_t pg_queue = {
     .name = "queue", .kind = PK_LIST, .icon = ICON_QUEUE, .keys = k_list, .title_fn = q_title,
-    .count = queue_count, .row = q_row, .act = q_act, .enter = q_enter, .verb = q_verb,
+    .count = q_count, .row = q_row, .act = q_act, .enter = q_enter, .verb = q_verb,
 };
 
 /* ---- viewers (2.2 V): label / value lines, VOL turns pages -------------------------------------- */

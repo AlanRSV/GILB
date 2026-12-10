@@ -68,5 +68,6 @@ void lib_ui_open(void);
 int lib_ui_home_value(char *out, int n);
 void lib_ui_np(int what);
 int lib_ui_np_fav(void);
+int lib_ui_more(void);
 
 #endif

@@ -145,6 +145,9 @@ SECTIONS
             KEEP(*(.ovl_hdr.libtag))
             *(.ovl.libtag.*)
             *lib_tags.o(.text* .rodata*)
+            /* tagged OVL_TEXT(libtag): the Bluetooth page's rows and keys (startup/ap_bt.c, 2026-12-09:
+               room for the play queue that goes on past Q_MAX), loaded while that page is open */
+            *(.text.ovl_libtag .ovl_text_libtag .rodata.ovl_libtag .rodata.ovl_libtag.*)
             . = ALIGN(4);
         }
         /* Now Playing's Lyrics and Up Next views (ui/np_extra.c) and the lyrics reader

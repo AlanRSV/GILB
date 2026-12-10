@@ -201,6 +201,8 @@ int lib_ref_path(const fs_ref_t *r, char *out, int n)
 static struct {
     uint8_t vol, sec, list, from_list, mode;  /* mode: P_RANGE, P_SHUFFLE, P_GENRE */
     uint32_t first, n, start;        /* rows [first, first + n) of sec, from row `start` */
+    uint32_t lim;                    /* i below it (get_row, get_entry) is the list's: the queue goes
+                                      * on past its first n (lib_ui_more) */
     uint32_t off, stride, total;     /* P_SHUFFLE: row i = (off + i x stride) mod total */
     uint32_t ga, gn, gk, gj, gfirst, gcount;  /* P_GENRE: albums [ga, ga + gn) of sec (GENALB, YEARALB) */
 } P;
@@ -271,13 +273,23 @@ static int start_play(void)
         (s = strrchr(s_src, '/')) != 0)
         *s = 0;
     P.gk = P.gj = P.gcount = 0;
-    return player_open_list((int)P.n, (int)P.start, get_row, s_src);
+    rc = player_open_list((int)P.n, (int)P.start, get_row, s_src);
+    if (rc == PLAYER_OK && P.lim > P.n)
+        queue_go_on();                   /* (a playlist doesn't: its file is the Playlists page's too) */
+    return rc;
+}
+
+/* The queue reached its last track: the list's next ones (services/queue.c queue_more). */
+int lib_ui_more(void)
+{
+    P.n = (uint32_t)queue_add_list((int)P.n, (int)P.lim, get_row);
+    return 1;
 }
 
 /* Play rows [first, first + n) of sec from row `at` (Q_MAX of them around it). */
 static void play_range(int vol, int sec, uint32_t first, uint32_t n, uint32_t at, const char *name)
 {
-    uint32_t lo = 0;
+    uint32_t lo = 0, all = n;
 
     if (!n)
         return;
@@ -292,13 +304,14 @@ static void play_range(int vol, int sec, uint32_t first, uint32_t n, uint32_t at
     P.sec = (uint8_t)sec;
     P.first = first + lo;
     P.n = n;
+    P.lim = all - lo;
     P.start = at - first - lo;
     np_play_fn(name, start_play);
 }
 
 static void play_list(int k, int at, const char *name)
 {
-    int n = m3u_open(k), lo = 0;
+    int n = m3u_open(k), lo = 0, all = n;
 
     if (n <= 0) {
         nav_toast(ICON_NOTE, TOAST_TEXT, "This list is empty");
@@ -315,6 +328,7 @@ static void play_list(int k, int at, const char *name)
     P.list = (uint8_t)k;
     P.first = (uint32_t)lo;
     P.n = (uint32_t)n;
+    P.lim = (uint32_t)(all - lo);
     P.start = (uint32_t)(at - lo);
     np_play_fn(name, start_play);
 }
@@ -360,20 +374,19 @@ static void play_rows(int vol, int gsec, uint32_t genre_first, int genre_n, cons
         P.stride = 1u + rnd() % total;
         while (total > 1u && (P.stride % total == 0u || gcd(P.stride % total, total) != 1u))
             P.stride = P.stride % total + 1u;
-        n = total < Q_MAX ? total : Q_MAX;
+        n = total;
     } else {
         P.mode = P_GENRE;
         P.ga = genre_first;
         P.gn = (uint32_t)genre_n;
-        for (int a = 0; a < genre_n && n < Q_MAX; a++) {
+        for (int a = 0; a < genre_n; a++) {
             if (rd(vol, gsec, genre_first + (uint32_t)a, &r))
                 break;
             n += r.b;
         }
-        if (n > Q_MAX)
-            n = Q_MAX;
     }
-    P.n = n;
+    P.lim = n;                           /* (every track of them: the queue goes on past Q_MAX) */
+    P.n = n < Q_MAX ? n : Q_MAX;
     if (n)
         np_play_fn(name, start_play);
 }

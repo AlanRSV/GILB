@@ -21,6 +21,7 @@ static uint16_t s_idx[DL_MAX];               /* sorted order */
 static char s_pool[POOL];
 static uint32_t s_pool_used;
 static int s_n, s_skip, s_seen, s_more;
+uint8_t g_dl_gen;
 static int s_root;                           /* listing a volume's root ("/Internal", "/SD") */
 
 static int ext_is(const char *dot, const char *ext)
@@ -128,13 +129,15 @@ static int before(int i, int j)              /* folders first, then natural orde
     return dirlist_cmp(s_pool + s_ent[i].name, s_pool + s_ent[j].name) < 0;
 }
 
-int dirlist_load(const char *path, const fs_ref_t *dir, int page, int *more)
+int dirlist_load(const char *path, const fs_ref_t *dir, int skip, int *more)
 {
     int r;
 
     s_n = s_seen = s_more = 0;
     s_pool_used = 0;
-    s_skip = page * DL_MAX;
+    g_dl_gen++;
+    s_skip = skip;                           /* (was page * DL_MAX until 2026-12-09: a page the name room
+                                              * cut short lost its other entries) */
     s_root = path && path[0] == '/' && path[1] && !strchr(path + 1, '/');
     r = path ? fs_scan(path, add, NULL) : fs_scan_ref(dir, add, NULL);
     if (r < 0) {

@@ -81,7 +81,7 @@ static void mount(int init)
  * card keeps a prefix of what was written, which the file system's write order is made for. */
 static void gone(void)
 {
-    int from_sd = queue_count() && queue_ref(0)->vol == 1;
+    int from_sd = queue_count() && queue_ref(queue_pos())->vol == 1;   /* (the held ones: queue.h) */
     int stop = from_sd && player_get_state() != PLAYER_STOPPED;
     const emmc_wq_stats_t *st = emmc_wq_stats();
     int failed = st->sd_fail;

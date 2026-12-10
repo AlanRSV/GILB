@@ -1,11 +1,18 @@
 /*
- * queue.c -- the play queue (queue.h). The folder listings come from dirlist.c
- * (the browser's view is reloaded by the browser afterwards).
+ * queue.c -- the play queue (queue.h). The folder listings come from dirlist.c (a browser showing
+ * one notices dirlist_gen() move and reads its folder again).
+ *
+ * Q_MAX tracks at a time: a folder, a tree or a library list longer than that goes on (queue_more,
+ * since 2026-12-09) when the last one is reached: the tracks before the one being heard are
+ * dropped and the next ones read in their place. Positions are counted from the queue's start
+ * (s_base: the dropped ones), so the engine's, the screen's and Up Next's stay what they were.
  */
 #include <string.h>
 
 #include "queue.h"
 #include "dirlist.h"
+#include "log.h"
+#include "player.h"
 #include "drivers/clock.h"
 #include "services/ovl.h"              /* OVL_TEXT: functions in overlays */
 
@@ -16,15 +23,17 @@ typedef struct {
 
 static q_ent_t s_q[Q_MAX];
 static uint16_t s_order[Q_MAX];              /* play order -> queue entry */
-static int s_n, s_mode, s_stream, s_pos;
+static int s_n, s_mode, s_stream, s_pos, s_base;
 static uint32_t s_rng = 0x9E3779B9u;
 
-static void add_file(int i, int *incomplete)
+/* What goes on past the last track: the folder's (or tree's) listing from page s_cskip, row s_ci
+ * (dirlist.h), or the library list's (startup/ap_ovl.c ap_lib_more). */
+enum { QC_NONE, QC_FOLDER, QC_TREE, QC_LIB };
+static uint8_t s_cont, s_troot, s_depth;     /* s_troot: still in the tree's own folder (by its path) */
+static int s_cskip, s_ci;
+
+static void add_file(int i)
 {
-    if (s_n == Q_MAX) {
-        *incomplete = 1;
-        return;
-    }
     s_q[s_n].ref = *dirlist_ref(i);
     s_q[s_n].kind = (uint8_t)dirlist_kind_at(i);
     s_order[s_n] = (uint16_t)s_n;
@@ -33,30 +42,50 @@ static void add_file(int i, int *incomplete)
 
 void queue_clear(void)
 {
-    s_n = s_stream = s_pos = 0;
+    s_n = s_stream = s_pos = s_base = 0;
+    s_cont = QC_NONE;
 }
 
-int queue_from_folder(const char *path, const fs_ref_t *folder, const fs_ref_t *start, int *incomplete)
-{
-    int page = 0, more = 1, first = 0;
+void queue_go_on(void) { s_cont = QC_LIB; }  /* (the library's queue: queue_from_list's caller) */
 
-    queue_clear();
-    *incomplete = 0;
-    while (more && s_n < Q_MAX) {
-        int n = dirlist_load(path, folder, page++, &more);
+/* The folder's files from page s_cskip, row s_ci on, until the queue is full: the index of start
+ * (0 if not among them), or FS_ERR_*. */
+static int fill_folder(const char *path, const fs_ref_t *folder, const fs_ref_t *start)
+{
+    int first = 0;
+
+    while (s_cont == QC_FOLDER && s_n < Q_MAX) {
+        int more, n = dirlist_load(path, folder, s_cskip, &more);
 
         if (n < 0)
             return n;
-        for (int i = 0; i < n; i++) {
-            if (dirlist_is_dir(i))
-                continue;
-            if (start && !memcmp(dirlist_ref(i), start, sizeof *start))
-                first = s_n;
-            add_file(i, incomplete);
-        }
+        for (; s_ci < n && s_n < Q_MAX; s_ci++)
+            if (!dirlist_is_dir(s_ci)) {
+                if (start && !memcmp(dirlist_ref(s_ci), start, sizeof *start))
+                    first = s_n;
+                add_file(s_ci);
+            }
+        if (s_ci < n)
+            break;                           /* full: on from this row next time */
+        s_cskip += n;
+        s_ci = 0;
+        if (!more)
+            s_cont = QC_NONE;
     }
-    if (more)
-        *incomplete = 1;
+    return first;
+}
+
+int queue_from_folder(const char *path, const fs_ref_t *folder, const fs_ref_t *start, int skip, int *incomplete)
+{
+    int first;
+
+    queue_clear();
+    s_cont = QC_FOLDER;
+    s_cskip = skip;
+    s_ci = 0;
+    if ((first = fill_folder(path, folder, start)) < 0)
+        return first;
+    *incomplete = s_cont != QC_NONE;
     s_stream = s_pos = first;
     if (s_mode == Q_SHUFFLE)
         queue_set_mode(Q_SHUFFLE);
@@ -85,61 +114,115 @@ OVL_TEXT(lib) int queue_from_list(int n, int start, int (*get)(int i, fs_ref_t *
     return s_n ? 0 : FS_ERR_OPEN;
 }
 
+/* More of a library list after the queue's last: get(i) for i = from.. until the queue is full or
+ * i = to. The next i. */
+OVL_TEXT(lib) int queue_add_list(int from, int to, int (*get)(int i, fs_ref_t *r, int *kind))
+{
+    for (; from < to && s_n < Q_MAX; from++) {
+        int kind;
+
+        if (get(from, &s_q[s_n].ref, &kind))
+            continue;
+        s_q[s_n].kind = (uint8_t)kind;
+        s_n++;
+    }
+    return from;
+}
+
 /* Depth first, sorted: a folder's files, then each of its subfolders. Pending
- * folders wait on a stack (pushed in reverse so they come off in order). */
+ * folders wait on a stack (pushed in reverse so they come off in order). Kept
+ * between calls: queue_more goes on where the walk stopped. */
 #define PENDING 128
+
+static struct { fs_ref_t ref; uint8_t depth; } s_stack[PENDING];
+static int s_sp;
+static fs_ref_t s_cur;
+
+static int fill_tree(const char *path)
+{
+    while (s_cont == QC_TREE && s_n < Q_MAX) {
+        int more, n = dirlist_load(s_troot ? path : NULL, &s_cur, s_cskip, &more);
+
+        if (n < 0) {
+            s_cont = QC_NONE;
+            return s_troot ? n : 0;
+        }
+        for (; s_ci < n && s_n < Q_MAX; s_ci++)
+            if (!dirlist_is_dir(s_ci))
+                add_file(s_ci);
+        if (s_ci < n)
+            break;                           /* full: on from this row next time */
+        if (s_depth < Q_DEPTH)               /* (deeper folders are not taken) */
+            for (int i = n - 1; i >= 0 && s_sp < PENDING; i--)
+                if (dirlist_is_dir(i)) {
+                    s_stack[s_sp].ref = *dirlist_ref(i);
+                    s_stack[s_sp++].depth = (uint8_t)(s_depth + 1u);
+                }
+        s_ci = 0;
+        s_cskip += n;
+        if (more)
+            continue;
+        s_cskip = s_troot = 0;
+        if (!s_sp)
+            s_cont = QC_NONE;
+        else {
+            s_cur = s_stack[--s_sp].ref;
+            s_depth = s_stack[s_sp].depth;
+        }
+    }
+    return 0;
+}
 
 int queue_from_tree(const char *path, const fs_ref_t *folder, int *incomplete)
 {
-    static struct { fs_ref_t ref; uint8_t depth; } stack[PENDING];
-    int sp = 0, first = 1;
-    fs_ref_t cur;
-    uint8_t depth = 0;
+    int r;
 
+    (void)folder;                            /* (by its path only) */
     queue_clear();
-    *incomplete = 0;
-    for (;;) {
-        int page = 0, more = 1;
-
-        while (more) {
-            int n = dirlist_load(first ? path : NULL, first ? folder : &cur, page++, &more), dirs = 0;
-
-            if (n < 0)
-                return first ? n : 0;
-            for (int i = 0; i < n; i++)
-                if (!dirlist_is_dir(i))
-                    add_file(i, incomplete);
-                else
-                    dirs++;
-            if (dirs && depth >= Q_DEPTH)
-                *incomplete = 1;                 /* deeper folders are not taken */
-            else
-                for (int i = n - 1; i >= 0; i--)
-                    if (dirlist_is_dir(i)) {
-                        if (sp == PENDING) {
-                            *incomplete = 1;
-                            break;
-                        }
-                        stack[sp].ref = *dirlist_ref(i);
-                        stack[sp++].depth = (uint8_t)(depth + 1u);
-                    }
-        }
-        first = 0;
-        if (!sp || s_n == Q_MAX)
-            break;
-        sp--;
-        cur = stack[sp].ref;
-        depth = stack[sp].depth;
-    }
-    if (sp)
-        *incomplete = 1;
+    s_cont = QC_TREE;
+    s_cskip = s_ci = s_sp = s_depth = 0;
+    s_troot = 1;
+    if ((r = fill_tree(path)) < 0)
+        return r;
+    *incomplete = s_cont != QC_NONE;
     s_stream = s_pos = 0;
     if (s_mode == Q_SHUFFLE)
         queue_set_mode(Q_SHUFFLE);
     return 0;
 }
 
-int queue_count(void) { return s_n; }
+int ap_lib_more(void);                       /* startup/ap_ovl.c: the library list's next (ui/lib_ui.c) */
+
+/* At the last track (in order only): the ones before the heard track out, the next ones in. 1 when
+ * some came. */
+static int queue_more(void)
+{
+    int k = s_pos, n0;
+
+    if (s_mode != Q_NORMAL || !s_cont || k <= 0)
+        return 0;
+    memmove(s_q, s_q + k, (unsigned)(s_n - k) * sizeof s_q[0]);
+    s_n -= k;
+    s_base += k;
+    s_stream -= k;
+    s_pos = 0;
+    n0 = s_n;
+    if (s_cont == QC_LIB)
+        ap_lib_more();
+    else if (s_cont == QC_FOLDER)
+        fill_folder(player_source(), NULL, NULL);
+    else
+        fill_tree(player_source());
+    for (int i = 0; i < s_n; i++)
+        s_order[i] = (uint16_t)i;
+    log_printf("queue: on at %d: %d more", s_base + n0, s_n - n0);
+    if (s_n == n0)
+        s_cont = QC_NONE;
+    return s_n > n0;
+}
+
+int queue_count(void) { return s_base + s_n; }
+int queue_first(void) { return s_base; }
 int queue_mode(void) { return s_mode; }
 
 const char *queue_mode_name(int mode)
@@ -193,48 +276,52 @@ int queue_take(fs_ref_t *ref, int *kind, int *pos)
     if (s_mode == Q_REPEAT_ONE)
         p = s_pos;                              /* the same track again, gapless */
     else if (p >= s_n) {
-        if (s_mode != Q_REPEAT_ALL)
+        if (queue_more())
+            p = s_stream;
+        else if (s_mode != Q_REPEAT_ALL)
             return -1;
-        p = 0;
+        else
+            p = 0;
     }
     *ref = s_q[s_order[p]].ref;
     *kind = s_q[s_order[p]].kind;
-    *pos = p;
+    *pos = s_base + p;
     s_stream = p + 1;
     return 0;
 }
 
+/* (positions from the queue's start: s_base + the entry's) */
 void queue_seek(int pos)
 {
-    if (pos >= 0 && pos < s_n)
+    if ((unsigned)(pos -= s_base) < (unsigned)s_n)
         s_stream = s_pos = pos;
 }
 
 void queue_heard(int pos)
 {
-    if (pos >= 0 && pos < s_n)
+    if ((unsigned)(pos -= s_base) < (unsigned)s_n)
         s_pos = pos;
 }
 
-int queue_pos(void) { return s_pos; }
+int queue_pos(void) { return s_base + s_pos; }
 
 int queue_next_pos(void)
 {
-    if (s_pos + 1 < s_n)
-        return s_pos + 1;
-    return s_mode == Q_REPEAT_ALL && s_n ? 0 : -1;
+    if (s_pos + 1 < s_n || queue_more())
+        return s_base + s_pos + 1;
+    return s_mode == Q_REPEAT_ALL && s_n ? s_base : -1;
 }
 
 int queue_prev_pos(void)
 {
     if (s_pos > 0)
-        return s_pos - 1;
-    return s_mode == Q_REPEAT_ALL && s_n ? s_n - 1 : -1;
+        return s_base + s_pos - 1;
+    return s_mode == Q_REPEAT_ALL && s_n ? s_base + s_n - 1 : -1;
 }
 
 const fs_ref_t *queue_ref(int pos)
 {
-    return pos >= 0 && pos < s_n ? &s_q[s_order[pos]].ref : NULL;
+    return (unsigned)(pos -= s_base) < (unsigned)s_n ? &s_q[s_order[pos]].ref : NULL;
 }
 
 /* ---- the queue on the disk: QUEUE.BIN ------------------------------------------------------------

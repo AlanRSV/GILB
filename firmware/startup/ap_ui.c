@@ -1397,12 +1397,13 @@ const char *ap_keys_text(void)
     return keys_text();
 }
 
-/* Developer > Diagnostics: the system, then the UI's own numbers (DESIGN 4.7). */
+/* Developer > Diagnostics: the system, then the UI's own numbers (DESIGN 4.7). The rows are the dev
+ * overlay's (2026-12-09: room for the browser's pages): startup/ap_ovl.c ap_diag_row. */
 int ap_diag_count(void) { return 14; }
 
-void ap_diag_row(int i, row_t *r)
+OVL_TEXT(dev) void diag_row(int i, row_t *r)
 {
-    static const char *const l[14] = { "Core A", "Core B", "Battery", "eMMC", "SD card", "USB", "USB diag",
+    static const char *const l[14] OVL_RODATA(dev) = { "Core A", "Core B", "Battery", "eMMC", "SD card", "USB", "USB diag",
                                        "Frames", "Last frame", "Key to pixels", "Display path", "Display ops",
                                        "Keys", "Input" };
     const display_stats_t *d = display_stats();
