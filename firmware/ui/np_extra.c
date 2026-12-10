@@ -15,7 +15,10 @@
 #include <strings.h>
 
 #include "audio/audio.h"
+#include "drivers/clock.h"
 #include "drivers/display.h"
+#include "drivers/panel_io.h"
+#include "services/input.h"
 #include "drivers/text.h"
 #include "services/fs.h"
 #include "services/lyrics.h"
@@ -267,16 +270,77 @@ static void splash_band(const display_band_t *b)
     }
 }
 
+/* SPLASH.ANI: one frame's box (np_extra.h ANI_PATH), its pixels from s_ani_at in the file; s_ani_pos
+ * where the file is now (a frame's rows are read in order: one seek a frame) */
+static long s_ani_at, s_ani_pos;
+static uint16_t s_ani_f[6];            /* the frame's header: x, y, w, h, ms, 0 */
+
+static void ani_band(const display_band_t *b)
+{
+    long n = (long)(b->cx1 - b->cx0 + 1) * 2;
+
+    for (int y = b->ya; y <= b->yb; y++) {
+        uint16_t *px = b->band + (y - b->band_y) * DISPLAY_W + b->cx0;
+        long at = s_ani_at + ((long)(y - s_ani_f[1]) * s_ani_f[2] + (b->cx0 - s_ani_f[0])) * 2;
+
+        if ((at != s_ani_pos && fs_seek(s_splash, at) < 0) || fs_read(s_splash, px, (unsigned long)n) != n) {
+            memset(px, 0, (size_t)n);
+            s_ani_pos = -1;
+        } else
+            s_ani_pos = at + n;
+    }
+}
+
+/* Plays SPLASH.ANI once (open in s_splash, past its header); 0 when its first frame was bad */
+static int ani_play(unsigned frames)
+{
+    uint32_t t0 = time_ms(), t = t0;
+    long at = 16;
+
+    for (unsigned i = 0; i < frames && time_ms() - t0 < ANI_MS; i++) {
+        uint16_t *f = s_ani_f;
+
+        if (fs_seek(s_splash, at) < 0 || fs_read(s_splash, f, 12) != 12 ||
+            f[0] + f[2] > DISPLAY_W || f[1] + f[3] > DISPLAY_H || (!i && f[2] * f[3] != DISPLAY_W * DISPLAY_H))
+            return i;
+        s_ani_at = s_ani_pos = at + 12;
+        at = s_ani_at + (long)f[2] * f[3] * 2;
+        if (f[2] && f[3]) {
+            display_clear(0x0000);
+            display_custom(f[0], f[1], f[0] + f[2] - 1, f[1] + f[3] - 1, ani_band, 0, 1);
+            display_flush_rect(f[0], f[1], f[0] + f[2] - 1, f[1] + f[3] - 1);
+        }
+        for (t += f[4]; (int32_t)(time_ms() - t) < 0 && time_ms() - t0 < ANI_MS; cpu_wait_tick())
+            if (input_map_adc(keys_adc()) != KEY_NONE)
+                return 1;
+    }
+    return 1;
+}
+
 static void splash_text(const font_t *f, int base, const char *s, int n, uint16_t c)
 {
     display_text(f, 0, 0, DISPLAY_W - 1, DISPLAY_H - 1, (DISPLAY_W - text_width(f, s, n)) / 2, base, s, n, c);
 }
 
-/* SPLASH_PATH if it is there and the right size, else RECHORD and the build's date (as About shows
- * it). The picture's op leaves the list once flushed: nothing may call into this overlay later. */
+/* ANI_PATH played once if it is there, else SPLASH_PATH if it is there and the right size, else GILB
+ * and the build's date (as About shows it). The picture's op leaves the list once flushed: nothing
+ * may call into this overlay later. */
 void npx_splash(void)
 {
+    uint16_t h[8];
+
     display_clear(0x0000);
+    if ((s_splash = fs_open_read(ANI_PATH)) != NULL) {
+        int ok = fs_read(s_splash, h, 16) == 16 && !memcmp(h, "GANI", 4) && h[2] == 1 && h[4] == DISPLAY_W &&
+                 h[5] == DISPLAY_H && ani_play(h[3]);
+
+        fs_close(s_splash);
+        s_splash = NULL;
+        if (ok) {
+            display_clear(0x0000);     /* (the panel keeps the last frame until the first frame) */
+            return;
+        }
+    }
     s_splash = fs_open_read(SPLASH_PATH);
     if (s_splash && fs_file_size(s_splash) == (long)SPLASH_BYTES) {
         display_custom(0, 0, DISPLAY_W - 1, DISPLAY_H - 1, splash_band, 0, 1);

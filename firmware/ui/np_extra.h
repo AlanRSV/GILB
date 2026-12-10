@@ -50,6 +50,14 @@ void rg_read(const fs_ref_t *ref, int kind, int32_t g[2]);
 #define SPLASH_PATH  "/Internal/GILB/SPLASH.RGB"
 #define SPLASH_BYTES (320u * 170u * 2u)
 
+/* The animated splash, first if it is there (Echo Library makes it from a GIF): ANI_PATH, a 16-byte
+ * header ("GANI", u16 version 1, u16 frames, u16 320, u16 170, u32 0), then each frame: u16 x, y, w,
+ * h (what changed since the frame before; w or h 0: nothing), u16 the ms until the next, u16 0, and
+ * that box's pixels, RGB565 little-endian, rows top down. The first frame is the whole screen.
+ * Played once at power-on, at most ANI_MS; any key but POWER ends it. All little-endian. */
+#define ANI_PATH "/Internal/GILB/SPLASH.ANI"
+#define ANI_MS   3000u
+
 /* startup/ap_ovl.c, resident.
  * ap_npx_next: the next view (the body redrawn); Cover when the views can't be had now (USB-C
  *   earphones hold the overlay window, or the overlay was refused): "Lyrics: unavailable".
