@@ -928,7 +928,7 @@ static void dma_wait(void)
         if ((uint32_t)time_us() - s_dma_t0 > DMA_TIMEOUT_US) {
             dma_abort();
             s_cnt[1]++;
-            log_printf("display: DMA band %d..%d did not finish in 50 ms: the CPU feeds the VOP from now on",
+            log_printf("display: DMA band %d..%d unfinished in 50 ms: the CPU feeds the VOP",
                        s_dma_y0 - PANEL_ROW_OFFSET_PHYS, s_dma_y1 - PANEL_ROW_OFFSET_PHYS);
             s_path = PANEL_PATH_VOP;
             (void)vop_idle();

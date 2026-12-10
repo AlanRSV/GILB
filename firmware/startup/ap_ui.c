@@ -475,7 +475,7 @@ void ap_eq(int a, int i);            /* startup/ap_ovl.c: -3, the Headphone EQ's
 
 static void usb_session(void)
 {
-    const usb_lun_t luns[2] = {
+    usb_lun_t luns[2] = {               /* (an eject zeroes its count: usb_msc_rknanoc.c) */
         { emmc_read, emmc_write, s_user, emmc_sectors() - s_user },
         { sd_read, sd_write, 0, sd_sectors() },
     };
@@ -504,7 +504,8 @@ static void usb_session(void)
         display_flush_rows(0, DISPLAY_H - 1);
     }
     sdcard_usb_begin();
-    r = usb_msc_run(luns, 2, keys_power, &rd, &wr);
+    r = usb_msc_run(luns, luns[1].count ? 2u : 1u, keys_power, &rd, &wr);   /* no card: no SD drive (each
+                                                                             * one exported must be ejected) */
     if (s_ui_up)
         nav_pop();
     fs_target_mount_rw(0, "Internal", emmc_read, emmc_write_async, s_user);   /* host may have written */
@@ -1505,6 +1506,12 @@ void ap_ui_loop(void)
     /* A card that is in, mounted before the resume looks: what you left may be on it (a tester,
      * 2026-12-04: neither resume found an /SD track or folder, the card mounted ~60 ms after they
      * looked). The loop's first tick mounted it anyway; its event is still handled there. */
+    /* The watchdog on before the resume (as stock, at the boot's end; services/watchdog.c): a resumed
+     * hi-res track's queue gates the peripheral clocks for the FLAC point only with it running
+     * (services/cpuclk.c cpuclk_prepare). The user's player 2026-12-04: started after, the resumed
+     * 24/192 track found I2S0 still on the PLL and the FLAC point was refused for the whole boot.
+     * Everything after waits on the tick or the storage, which feed it (5.6 s). */
+    watchdog_start();
     if (s_user && g_cfg.resume != CFG_RESUME_OFF)
         (void)sdcard_tick();
     if (s_user && g_cfg.resume == CFG_RESUME_TRACK &&
@@ -1530,7 +1537,6 @@ void ap_ui_loop(void)
     while (time_ms() < SPLASH_MS)    /* (the splash: on screen until then; a slower boot waits not) */
         cpu_wait_tick();
     bootcrumb(BC_LOOP);
-    watchdog_start();                /* as stock, once the boot is done (services/watchdog.c) */
     (void)panel_io_select(g_cfg.display);   /* the panel's pixel path: the VOP as a trial, now the
                                              * watchdog ends a hang (drivers/panel_io.h) */
     for (;;) {

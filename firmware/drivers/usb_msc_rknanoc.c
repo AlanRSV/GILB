@@ -56,7 +56,7 @@ static struct {
     uint8_t *out_buf;
     uint32_t out_len, out_got, mps, max_xfer;
     int setup_pending, out_done, in_halt, out_halt, configured, exit, dedicated;
-    uint8_t sense_key[USB_MAX_LUNS], sense_asc[USB_MAX_LUNS], lun;
+    uint8_t sense_key[USB_MAX_LUNS], sense_asc[USB_MAX_LUNS], lun, left;   /* left: drives not ejected yet */
     unsigned nluns;
     int (*user_exit)(void);
 } s;
@@ -477,7 +477,7 @@ static void put_be32(uint8_t *p, uint32_t v)
     p[3] = (uint8_t)v;
 }
 
-static void scsi(const uint32_t *cbw, const usb_lun_t *u, uint32_t *rd, uint32_t *wr)
+static void scsi(const uint32_t *cbw, usb_lun_t *u, uint32_t *rd, uint32_t *wr)
 {
     uint32_t *const buf = g_scratch;     /* CHUNK_SECTORS * 128 words, shared with the updater */
     static uint32_t resp[9];
@@ -528,8 +528,14 @@ static void scsi(const uint32_t *cbw, const usb_lun_t *u, uint32_t *rd, uint32_t
     case 0x1B:                                       /* START STOP UNIT */
         usb_msc_diag = (usb_msc_diag & ~0xFF00u) | (uint32_t)cb[4] << 8;
         csw(tag, 0, 0);
-        if (cb[4] & 2u)
-            s.exit = USB_EXIT_EJECT;
+        /* An eject takes that drive away (its count 0: "medium not present" from then on); the session
+         * ends once every drive with a medium is gone. Ending it at the first (until 2026-12-09) cut
+         * the other drive off mounted: skafiend's Linux eject, the other one busy, left both dirty. */
+        if (cb[4] & 2u && u->count) {
+            u->count = 0;
+            if (!--s.left)
+                s.exit = USB_EXIT_EJECT;
+        }
         return;
     case 0x23:                                       /* READ FORMAT CAPACITIES */
         memset(r, 0, 12);
@@ -940,7 +946,7 @@ void usb_dwc2_stop(void)
     hw_off();                                        /* PHY/GRF + CRU   */
 }
 
-int usb_msc_run(const usb_lun_t *luns, unsigned nluns, int (*user_exit)(void),
+int usb_msc_run(usb_lun_t *luns, unsigned nluns, int (*user_exit)(void),
                 uint32_t *rd_sectors, uint32_t *wr_sectors)
 {
     static uint32_t cbw[8];
@@ -955,6 +961,7 @@ int usb_msc_run(const usb_lun_t *luns, unsigned nluns, int (*user_exit)(void),
         s.sense_key[i] = 6;                          /* UNIT ATTENTION, */
         s.sense_asc[i] = 0x28;                       /* medium changed */
     }
+    s.left = (uint8_t)s.nluns;                       /* drives to eject (each LUN has a medium: ap_ui.c) */
     *rd_sectors = *wr_sectors = 0;
 
     /* High speed (2026-11-23): at full speed a disk session moved 1 MB/s at most -- the 8 GB unit's

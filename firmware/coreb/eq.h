@@ -55,17 +55,24 @@ extern const eq_file_t *eq_file_src;      /* where plan() reads them (b_eq.c set
 #define EQ_FIT_N(m)  (0 EQ_FIT_TABLE(EQ_FIT_CNT_, m))
 
 /* The sections each mode runs at 44.1 kHz (the fits above), for core A's CPU budget (services/cpuclk.c);
- * Custom: all ten (its equal neighbours may merge: eq_design.c). Core B counts the design itself. */
+ * Custom: all ten (its equal neighbours may merge: eq_design.c); Headphone: seven, what Echo Library
+ * writes (2026-12-04, so 24/192 keeps it; core A has no room to count the file's). Core B counts the
+ * design itself. */
+#define EQ_FILE_PLAN 7u
 #define EQ_PRESET_SECTIONS { 0, EQ_FIT_N(EQ_RETRO), EQ_FIT_N(EQ_BASS), EQ_FIT_N(EQ_HEAVY), EQ_FIT_N(EQ_POP), \
-                             EQ_FIT_N(EQ_JAZZ), EQ_FIT_N(EQ_UNIQUE), EQ_BANDS, EQ_BANDS }
+                             EQ_FIT_N(EQ_JAZZ), EQ_FIT_N(EQ_UNIQUE), EQ_BANDS, EQ_FILE_PLAN }
 
 /* Core-B QEMU instructions per output frame (stereo): EQ_INSN_FRAME + EQ_INSN_SECTION per section in
  * use, rounded up from the measured 9.9 + 26.5 a section (QEMU b-cpi=2.6, the EQ's own cycles a frame
  * on CD16.flac, b_eq.c's line: Bass's 1 section 92.8 cycles, Retro's 2 163.6, Jazz's 4 302.3, Custom's
  * 10 715.3; snowsky_echo_mini docs/MERGE_NOTES_eqfit.md; before the one-pass kernel: 34 + 32). A
- * crossfade runs two sets for ~21 ms. */
-#define EQ_INSN_FRAME    12u
-#define EQ_INSN_SECTION  27u
+ * crossfade runs two sets for ~21 ms.
+ * The device costs more (8 GB player, 2026-12-04, b_eq.c's measured lines): 4 sections 417 cycles at
+ * 96 MHz and 465-545 at 448 MHz, 7 788 at 448, 10 950-1020 at 96 and 1287-1292 at 448 (memory waits
+ * weigh more at the faster clock). At 2.6 cycles an instruction the worst is 15 + 48 a section (39 +
+ * 125 cycles); the QEMU figures (12 + 27) let a 10-section curve start at 96 MHz and go off. */
+#define EQ_INSN_FRAME    15u
+#define EQ_INSN_SECTION  48u
 
 /* One section: y = x + d (x - x2) + a1 (x1 - y1) + a2 (x2 - y2), the RBJ cookbook peaking filter
  * (b0 = 1 + d, b1 = a1, b2 = 1 + a2 - b0): three multiplies, unity at DC and Nyquist exactly whatever

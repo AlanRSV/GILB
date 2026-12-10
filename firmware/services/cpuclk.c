@@ -113,8 +113,8 @@ static uint32_t insn_per_frame(const as_track_t *t, uint32_t extra)
 
 unsigned cpuclk_point_for(as_track_t *t, uint32_t extra, int usb_out)
 {
-    /* the EQ's sections (coreb/eq.h: the presets' counts; Custom and Headphone as all ten: core A's
-     * resident code has no room to count a Headphone file's, and the higher point is the safe side) */
+    /* the EQ's sections (coreb/eq.h: the presets' counts; Custom as all ten; Headphone as seven, what
+     * Echo Library writes: core A's resident code has no room to count a Headphone file's) */
     static const uint8_t k_n[EQ_MODES] = EQ_PRESET_SECTIONS;
     uint32_t n = k_n[g_cfg.eq < EQ_MODES ? g_cfg.eq : 0u];
 
@@ -199,7 +199,7 @@ int cpuclk_arm(void)
         return -1;
     }
     s_armed = 1;
-    log_printf("cpuclk: FLAC point armed (in flight on the eMMC until its self-test is over)");
+    log_printf("cpuclk: FLAC point armed (on the eMMC until its self-test ends)");
     return 0;
 }
 

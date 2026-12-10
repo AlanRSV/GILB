@@ -1827,7 +1827,11 @@ void audio_poll(void)
         return;
     }
     if (s_dac_phase && (int32_t)(time_ms() - s_dac_due) >= 0) {   /* (also stopped meanwhile) */
-        if (dac_step() < 0 || (!s_dac_phase && s_playing && s_rate != s_dac_rate && dac_set_rate(s_rate) != 0)) {
+        /* up: re-clocked always, not only at another rate. liky's 512 MB log (2026-12-09): some
+         * cold power-ons played the first track 5.7-10x fast (as fast as core B decoded: the I2S
+         * paced nothing) until a seek, whose audio_play re-clocks (dac_set_rate); the bring-up's
+         * one acodec_mux early on did not hold. */
+        if (dac_step() < 0 || (!s_dac_phase && s_playing && dac_set_rate(s_rate) != 0)) {
             halt();
             return;
         }

@@ -496,8 +496,12 @@ void nav_after(void)
     }
     s_pend.kind = 0;
     rc = k == PEND_FILE ? player_open(s_pend.path) : k == PEND_TREE ? player_open_tree(s_pend.path) : s_pend.fn();
-    if (rc == PLAYER_OK)
+    if (rc == PLAYER_OK) {
+        if (audio_paused())                   /* else player_play() resumes the old track, not the pick */
+            player_stop();                    /* (not player_get_state(): its audio_status() marks the
+                                               * old track heard, moving the queue back onto it) */
         rc = player_play();
+    }
     if (rc != PLAYER_OK) {
         const char *n = strrchr(s_pend.path, '/');
 
