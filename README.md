@@ -25,27 +25,32 @@ to their new names: `RECHORD/` becomes `GILB/` (the library's index, playlists, 
 themes; on the microSD card too, when it is first read) and `RECHORD.CFG` becomes `GILB.TXT` (the settings; `GILB.CFG` until 2026-12-04, renamed because browsers hide `.cfg` files).
 Nothing needs setting up again.
 
-<p><b>Modern</b> (here in the Pink theme)</p>
+<p><b>Modern</b>, its Spine layout (here in the Pink theme)</p>
 <p>
-<img src="docs/images/modern_np.png" width="320" alt="Modern Now Playing in the Pink theme: a 24/96 FLAC with its cover, badges, bit rate and progress">
-<img src="docs/images/modern_albums.png" width="320" alt="Modern Library > Albums: a 2 x 2 grid of covers with their years">
+<img src="docs/images/modern_np.png" width="320" alt="Modern Now Playing in the Pink theme: the side strip of view tabs, title, artist and album, the time in large digits, the cover at the right, the next song under the progress line">
+<img src="docs/images/modern_albums.png" width="320" alt="Modern Library > Albums: a 2 x 2 grid of covers with their years, the chosen one highlighted">
 </p>
 <p>
-<img src="docs/images/modern_home.png" width="320" alt="Modern Home: Now Playing, Folders, Library, Queue, Bluetooth, USB, Settings">
+<img src="docs/images/modern_home.png" width="320" alt="Modern Home: Now Playing, Folders, Library, Queue and Bluetooth, the header showing the page count and the playing time">
 <img src="docs/images/modern_album.png" width="320" alt="Modern album page: track numbers, titles and lengths">
 </p>
-<p><b>Retro</b> (Settings › Display › Look)</p>
+<p><b>Retro</b>, its Ghost layout (Settings › Display › Look; here in the LCD theme)</p>
 <p>
-<img src="docs/images/retro_np.png" width="320" alt="Retro Now Playing: the cover in two colours, title, artist, album and year in the pixel font, an outlined progress bar">
+<img src="docs/images/retro_np.png" width="320" alt="Retro Now Playing: the cover in two colours, title, artist and album in the pixel font, the time in segment digits, a stepped progress bar">
 <img src="docs/images/retro_albums.png" width="320" alt="Retro Library > Albums: tinted covers and years in the pixel font">
 </p>
 <p>
-<img src="docs/images/retro_home.png" width="320" alt="Retro Home in the pixel font, the cursor's row inverted">
-<img src="docs/images/retro_library.png" width="320" alt="Retro Library list with pixel chevrons and an outlined scrollbar">
+<img src="docs/images/retro_home.png" width="320" alt="Retro Home in the pixel font, the cursor's row outlined">
+<img src="docs/images/retro_library.png" width="320" alt="Retro Library list: All songs, Albums, Artists, Genres and Years with their counts">
+</p>
+<p><b>The idle screen</b> while nothing plays (Modern, Retro)</p>
+<p>
+<img src="docs/images/modern_idle.png" width="320" alt="Modern idle screen: the time, the date and the last song">
+<img src="docs/images/retro_idle.png" width="320" alt="Retro idle screen: the time in segment digits, the date in a box and the last song">
 </p>
 
 *Screenshots from the desktop simulator, which runs the firmware's own UI code (2x scale; the panel
-is 320×170), with a demo library of invented artists and albums.*
+is 320×170), with a demo library of invented artists and albums. Rendered 2026-12-09.*
 
 ## Echo Library
 
@@ -58,11 +63,15 @@ computer) and prepares it for the player. Source: [AlanRSV/musicorganizer](https
   missing covers** does the whole library at once. It can also find missing covers online.
 - **Playlists, splash and clock:** M3U8 playlists the player reads, the boot splash picture, and the
   player's clock.
+- **Player settings and Headphone EQ:** edits `GILB.TXT`, and finds your headphones or IEMs in
+  AutoEq and saves their correction to `GILB/EQ/` for the player's Headphone EQ.
 - **Library care:** tags checked against MusicBrainz, lyrics from LRCLIB, files the player can't
-  play, duplicates, and folders organized by artist and album.
+  play, duplicates, and folders organized by artist and album (covers and album pictures move with
+  their music; the change list it saves can undo it).
 
-It runs in Chrome or Edge on a computer (the File System Access API; on Android, a tester uses the
-Vanadium browser); your music is read and changed on your own device and never uploaded.
+It runs in Chrome or Edge on a computer (the File System Access API; Firefox and Safari can't write
+to a folder from a web page; on Android, a tester uses the Vanadium browser); your music is read and
+changed on your own device and never uploaded.
 
 ## What it does
 
@@ -76,14 +85,19 @@ Vanadium browser); your music is read and changed on your own device and never u
 - **Library basics:** tags (ID3v2/ID3v1/APEv2/Vorbis/MP4/RIFF), a play queue, play modes, and
   resume after power-off: with Resume at power-on set to Last track, the same queue (a Library
   list, a playlist, shuffle's order) plays on from the same song and time (`GILB/QUEUE.BIN`).
+  The queue holds 400 songs at a time; played in order, a folder, a folder tree or a Library list
+  goes on past that (Shuffle, Repeat all and playlists stop at 400). A folder of more than 400
+  files ends with **More files**, which opens the next 400.
 - **Library:** Songs, Albums, Artists, Genres, Years (newest first), Favourites and Playlists, indexed in the background
   (it re-reads only what changed, and refreshes by itself when a card goes in or the PC wrote).
   Playlists are made and edited on the player and kept as M3U8 files on the microSD card
   (`/SD/GILB`, or Internal: Settings > Playback > Library data). Albums is a 2 x 2 grid of
   covers (each album folder's `cover56.rgb`, made by [Echo Library](#echo-library); a letter tile without one),
   each with its release year, or its name and year (Settings > Display > Album grid).
-- **EQ** on core B: stock's six presets (Retro, Bass, Heavy, Pop, Jazz, Unique) and a 10-band
-  Custom; Off is bit-exact.
+- **EQ** on core B: stock's six presets (Retro, Bass, Heavy, Pop, Jazz, Unique), a 10-band
+  Custom, and **Headphone**: an AutoEq ParametricEQ file for your headphones from `GILB/EQ/` (up
+  to 9 files, up to 10 filters each; [Echo Library](#echo-library) finds and saves them). Off is
+  bit-exact.
 - **ReplayGain** on core B (Settings > Playback > ReplayGain: Off, Track, Album): the
   `REPLAYGAIN_*` tags of FLAC, Ogg, MP3 (ID3v2 TXXX or APEv2), APE, WavPack and M4A, read as each
   track is queued, so the gain changes exactly at the gapless boundary; the tagged peak never
@@ -100,24 +114,28 @@ Vanadium browser); your music is read and changed on your own device and never u
   header in 12- or 24-hour time (Settings > Display > Clock). Set from Echo Library (Player
   settings > Player clock): it leaves the PC's time in `GILB/TIME.TXT`, which the player takes
   as it leaves USB disk mode.
-- **Lists:** seven rows, with cursor memory per level.
-- **Look** (Settings > Display > Look): **Modern**, or **Retro**, an old LCD player's style. Retro
-  uses the LCD colours (navy on pale blue-grey) everywhere and its own Now Playing, in GILB's own
-  bold pixel font (drawn in `tools/gilb_pixfont.py`; a line with accented letters falls back to Noto Sans): "3 of 12" over
-  the cover, the cover in the screen's two colours, title, artist, album and year beside it, an
-  outlined progress bar, the times at its ends and the bit rate between them. Its header shows the
-  play state and the volume in dB at the left, the battery in % at the right; on other screens the
-  title is in the pixel font too. Lists and menus are in the pixel font as well, without section
-  icons, with a pixel ">" for rows that open, the cursor's row inverted and an outlined scrollbar;
-  Library > Albums' grid has the pixel font, covers in the screen's two colours and the same scrollbar.
+- **Lists:** five rows in the built-in layouts (a layout can fit up to eight), with cursor memory
+  per level.
+- **Look** (Settings > Display > Look): **Modern**, or **Retro**, an old LCD player's style. Each
+  Look's built-in layout:
+  - **Spine** (Modern): a taller header that shows the page count while a list scrolls and the
+    messages, and a side strip of tabs on Now Playing, Lyrics and Up Next.
+  - **Ghost** (Retro): an LCD glass with dotted rules, segment digits for the time and stepped bars,
+    in the LCD colours (navy on pale blue-grey) and GILB's own bold pixel font (drawn in
+    `tools/gilb_pixfont.py`; a line with accented letters falls back to Noto Sans). Covers are
+    drawn in the screen's two colours, and the cursor's row is outlined.
+
   Each Look keeps its own theme (Settings > Display > Theme lists the current Look's themes).
+- **Idle screen:** while nothing plays, a clock with the date, the battery and the last song; any
+  key opens Home. A bundle from GILB's Land can put a photo behind it. Settings > Display > Idle
+  screen turns it off.
 - **Layouts** (Settings > Display > Layout, per Look): Now Playing, list rows, the header and most
   other screens are drawn from layout files in `GILB/LAYOUTS/`, which GILB's Land's editor makes
   (move, resize, add). A theme with a layout file of its own name brings that layout with it (a
   bundle); bundles are also listed in Settings > Display > Look. See [docs/LAYOUTS.md](docs/LAYOUTS.md).
 - **Now Playing:** shows the cover tile (the album folder's 112×112 `cover112.rgb` pixel for pixel,
-  else `cover56.rgb` at 2x), title, artist and album, format and rate badges, bit rate, progress,
-  and the next track. Tap BACK to switch views:
+  else `cover56.rgb` at 2x), title, artist and album, the time, progress and the next track (and the
+  format, rate and bit rate where the layout shows them). Tap BACK to switch views:
   - **Lyrics:** the line being sung, large, with the one before and after. Read from the song's
     tags (FLAC `LYRICS`, MP3 and WAV `USLT`) or a `.lrc` file of the same name beside it. Timed
     (LRC) lyrics follow the song; plain lyrics move through it at an even pace. Up to 4 KB of
@@ -150,14 +168,19 @@ Vanadium browser); your music is read and changed on your own device and never u
   Mono for Retro. More come as files in `GILB/THEMES/<name>.txt` (Retro's in `GILB/THEMES/RETRO/`;
   [GILB's Land](https://gilbs-land-production.up.railway.app/) makes them with a live preview and
   switches the player to them after a USB session, through `GILB/LOOK.TXT`): Settings > Display >
-  Refresh themes reads the folder again, and they are listed under Theme after the built-ins.
+  Refresh themes reads the folder again, and they are listed under Theme after the built-ins. A
+  theme can fade its background and header toward a second colour, and draw the selected row flat,
+  as a gradient or as an outline.
 - **Fast:** keys are sampled every 10 ms on a timer and timed in milliseconds. Each key press
   repaints only what changed. On the device, a key reaches the screen in about 8 ms (median).
 
 **Connections**
 - **USB disk:** internal storage and the microSD card, both read/write (FAT16, FAT32, exFAT; the player
   writes to the card too: long names, folders, renames, written behind the music like the internal
-  storage: a slow or stuck card never stops the keys).
+  storage: a slow or stuck card never stops the keys). Each drive ejects on its own; USB disk mode
+  ends when both are ejected, or with POWER on the player.
+- **Settings file:** `GILB.TXT` in Internal's root, plain `key=value` lines; the player reads it
+  again after a USB disk session, so it can be edited on a computer or in Echo Library.
 - **USB DAC:** UAC2, bit-perfect 16/24/32-bit at 44.1–192 kHz, with media keys and a choice of
   DAC power source.
 - **USB-C earphones:** the player acts as a USB audio host.
@@ -201,6 +224,9 @@ simulator, by the host tests and on the 8 GB players. The full table is in
 | Library > Years, the album grid's year (and its Album grid setting), hold-to-boot, the Self-test, the Pink theme and theme files (GILB/THEMES, Refresh themes); the HIFI probe (FLAC block kept, FFT unusable) | device, 8 GB (2026-11-24) |
 | Japanese / Chinese / Korean text (CJK.BIN), the Retro look on every screen, layouts, Bluetooth fixed volume | device, 8 GB (2026-11-25) |
 | First install through the stock 4.0.0 updater on a player that never had GILB | device, 8 GB (2026-11-25) |
+| Gradients, the idle screen, the Spine and Ghost layouts | device, 8 GB (2026-12-02) |
+| Headphone EQ (44.1-192 kHz), the settings file as GILB.TXT | device, 8 GB (2026-12-04) |
+| The queue and Folders past 400 songs | simulator (2026-12-09) |
 
 **Both boards.** The differences between the 512 MB and 8 GB boards come from comparing the stock
 firmware of both. They're documented in [docs/BOARD_DIFF_512M.md](docs/BOARD_DIFF_512M.md) and
@@ -373,8 +399,9 @@ ReChord, and so GILB, owe RECHO directly:
 2026-11-24) brings ReChord to the 8 GB board (the storage layout, the 8-bit eMMC bus) and adds
 ReplayGain, the clock, the queue kept across power-off, Now Playing's Lyrics, Up Next and Spectrum
 views, the album cover grid, Library > Years, the boot splash, hold-to-boot, the Self-test, the Pink
-theme and theme files, the Retro look and its pixel font and themes, layouts, Japanese / Chinese /
-Korean text, Bluetooth's fixed volume, high-speed USB disk, the reversed list keys, the desktop
+theme and theme files, the Retro look and its pixel font and themes, layouts and the Spine and Ghost
+designs, gradients, the idle screen, the Headphone EQ, Japanese / Chinese / Korean text, Bluetooth's
+fixed volume, the queue past 400 songs, high-speed USB disk, the reversed list keys, the desktop
 simulator and its own update-image header, and ran the HIFI probe on the device. Written with Claude
 (Anthropic), as the commits' co-author lines say.
 
