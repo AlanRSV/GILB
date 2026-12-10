@@ -144,7 +144,7 @@ Without a working boot trail the point is never used; nor before the watchdog ru
   `cpuclk: gate CLKGATE0..9`: every clock register after each switch.
 - `cpuclk: self-test passed|FAILED at ... in T us: A f MHz (ppm), B f MHz (ppm), lock lost a/b`,
   `cpuclk: self-test kernel a/b (want), march A, B high (KiB), B low, code A ref B ref`.
-- `clock: track N: point P, core B at F MHz, X M cycles/s decoding (rate, frames)` per track.
+- `clock: track N: P, B F MHz, X Mc/s (rate, frames)` per track: point P, core B at F MHz, X M cycles/s decoding (shortened 2026-12-10 for room).
 - `audio: queued N ... point P`.
 
 ## 8. What the measurement flash must show

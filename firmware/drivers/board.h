@@ -59,4 +59,7 @@ void board_reboot_rockusb(void) __attribute__((noreturn));
 /* With USB power in: 1 = the battery is charged, 0 = charging (GPIO2.3). */
 int board_charge_done(void);
 
+/* The headphone jacks: bit 0 a plug in one (GPIO0.13 high), bit 1 in the other (GPIO2.8 low); 0 = none. */
+int board_jack(void);
+
 #endif

@@ -129,6 +129,44 @@ OVL_TEXT(lib) int queue_add_list(int from, int to, int (*get)(int i, fs_ref_t *r
     return from;
 }
 
+OVL_TEXT(lib) int queue_insert(int next, int n, int (*get)(int i, fs_ref_t *r, int *kind))
+{
+    int at, m = 0, k = s_pos;
+
+    if (!s_n)
+        return 0;
+    if (s_n + n > Q_MAX && s_mode == Q_NORMAL && k > 0) {   /* the heard ones out, as queue_more */
+        memmove(s_q, s_q + k, (unsigned)(s_n - k) * sizeof s_q[0]);
+        s_n -= k;
+        s_base += k;
+        s_stream -= k;
+        s_pos = 0;
+        for (int i = 0; i < s_n; i++)
+            s_order[i] = (uint16_t)i;
+    }
+    at = next ? s_pos + 1 : s_n;             /* (in the play order) */
+    if (at < s_stream)
+        at = s_stream;                       /* after the one the engine has taken already */
+    if (at > s_n)
+        at = s_n;
+    for (int i = 0; i < n && s_n < Q_MAX; i++) {
+        int kind;
+
+        if (get(i, &s_q[s_n].ref, &kind))
+            continue;
+        s_q[s_n].kind = (uint8_t)kind;
+        s_n++;
+        m++;
+    }
+    memmove(s_order + at + m, s_order + at, (unsigned)(s_n - m - at) * sizeof s_order[0]);
+    for (int i = 0; i < m; i++)
+        s_order[at + i] = (uint16_t)(s_n - m + i);
+    if (!next || s_cont == QC_LIB)
+        s_cont = QC_NONE;                    /* (the library's: its list state is the added one now) */
+    log_printf("queue: %d %s at %d", m, next ? "next" : "added", s_base + at);
+    return m;
+}
+
 /* Depth first, sorted: a folder's files, then each of its subfolders. Pending
  * folders wait on a stack (pushed in reverse so they come off in order). Kept
  * between calls: queue_more goes on where the walk stopped. */

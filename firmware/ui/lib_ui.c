@@ -279,6 +279,32 @@ static int start_play(void)
     return rc;
 }
 
+/* Options > Play next / Add to queue: the rows P names into the queue playing (or paused), else
+ * played as Play does. */
+static uint8_t s_qadd;               /* 1 play next, 2 add to queue, for the next play_go */
+
+static void play_go(const char *name)
+{
+    int ps = player_get_state(), next = s_qadd == 1, m = 0;
+
+    if (!s_qadd || (ps != PLAYER_PLAYING && ps != PLAYER_PAUSED)) {
+        s_qadd = 0;
+        np_play_fn(name, start_play);
+        return;
+    }
+    s_qadd = 0;
+    s_missing = 0;
+    P.gk = P.gj = P.gcount = 0;
+    if (!P.from_list || m3u_open(P.list) >= 0)
+        m = queue_insert(next, (int)P.lim, P.from_list ? get_entry : get_row);
+    if (!m)
+        nav_toast(ICON_WARN, TOAST_WARN, s_missing ? "Not found" : "The queue is full");
+    else if ((uint32_t)m < P.lim)
+        nav_toast(ICON_QUEUE, TOAST_WARN, "%d of %u added: the queue is full", m, (unsigned)P.lim);
+    else
+        nav_toast(next ? ICON_NEXT : ICON_QUEUE, TOAST_TEXT, next ? "Playing next" DOT "%s" : "Added to queue" DOT "%s", name);
+}
+
 /* The queue reached its last track: the list's next ones (services/queue.c queue_more). */
 int lib_ui_more(void)
 {
@@ -306,7 +332,7 @@ static void play_range(int vol, int sec, uint32_t first, uint32_t n, uint32_t at
     P.n = n;
     P.lim = all - lo;
     P.start = at - first - lo;
-    np_play_fn(name, start_play);
+    play_go(name);
 }
 
 static void play_list(int k, int at, const char *name)
@@ -330,7 +356,7 @@ static void play_list(int k, int at, const char *name)
     P.n = (uint32_t)n;
     P.lim = (uint32_t)(all - lo);
     P.start = (uint32_t)(at - lo);
-    np_play_fn(name, start_play);
+    play_go(name);
 }
 
 static uint32_t s_rng = 0x2545F491u;
@@ -388,7 +414,7 @@ static void play_rows(int vol, int gsec, uint32_t genre_first, int genre_n, cons
     P.lim = n;                           /* (every track of them: the queue goes on past Q_MAX) */
     P.n = n < Q_MAX ? n : Q_MAX;
     if (n)
-        np_play_fn(name, start_play);
+        play_go(name);
 }
 
 /* ---- adding to lists (a few rows now; an album's or artist's as a task, a slice a pass) ---- */
@@ -969,7 +995,8 @@ static void add_to(int k)
 }
 
 /* The options' subject: the row under the cursor of the page below. 0 when there is none. */
-enum { O_PLAY, O_SHUF, O_FAV, O_UNFAV, O_ADDPL, O_REMOVE, O_UP, O_DOWN, O_RENAME, O_DELETE, O_LETTER, O_N };
+enum { O_PLAY, O_SHUF, O_FAV, O_UNFAV, O_ADDPL, O_REMOVE, O_UP, O_DOWN, O_RENAME, O_DELETE, O_LETTER, O_NEXT, O_QADD,
+       O_N };
 static uint8_t s_oids[O_N], s_on;
 static lib_row_t s_orow;
 static int s_osec;
@@ -1045,6 +1072,8 @@ static void opt_build(void)
     if (b->kind == V_LISTS) {
         s_oids[s_on++] = O_PLAY;
         s_oids[s_on++] = O_SHUF;
+        s_oids[s_on++] = O_NEXT;
+        s_oids[s_on++] = O_QADD;
         if (lists) {
             s_oids[s_on++] = O_RENAME;
             s_oids[s_on++] = O_DELETE;
@@ -1052,6 +1081,8 @@ static void opt_build(void)
         return;
     }
     if (b->kind == V_LIST) {
+        s_oids[s_on++] = O_NEXT;
+        s_oids[s_on++] = O_QADD;
         if (lists) {
             if (b->list != 0)
                 s_oids[s_on++] = O_FAV;
@@ -1067,6 +1098,10 @@ static void opt_build(void)
     if (s_osec != LS_ALBTRK && s_osec != LS_SONGS) {
         s_oids[s_on++] = O_PLAY;
         s_oids[s_on++] = O_SHUF;
+    }
+    if (B.what == AB_ROWS) {
+        s_oids[s_on++] = O_NEXT;
+        s_oids[s_on++] = O_QADD;
     }
     if (lists && B.what == AB_ROWS) {
         int fav = 0;
@@ -1086,9 +1121,11 @@ static void opt_row(int i, row_t *r)
 {
     static const char *const names[O_N] = { "Play", "Shuffle", "Add to favourites", "Remove from favourites",
                                             "Add to playlist", "Remove from list", "Move up", "Move down",
-                                            "Rename", "Delete playlist", "Jump to letter" };
+                                            "Rename", "Delete playlist", "Jump to letter", "Play next",
+                                            "Add to queue" };
     static const uint8_t icons[O_N] = { ICON_PLAY, ICON_SHUFFLE, ICON_CHECK, ICON_CHECK, ICON_QUEUE, ICON_WARN,
-                                        ICON_PREV, ICON_NEXT, ICON_LETTER, ICON_WARN, ICON_LETTER };
+                                        ICON_PREV, ICON_NEXT, ICON_LETTER, ICON_WARN, ICON_LETTER, ICON_NEXT,
+                                        ICON_QUEUE };
     int id = s_oids[i < s_on ? i : 0];
 
     r->id = (uint16_t)id;
@@ -1126,6 +1163,20 @@ static void opt_act(int a, int i)
         return;
     id = s_oids[i];
     switch (id) {
+    case O_NEXT:
+    case O_QADD:
+        s_qadd = id == O_NEXT ? 1 : 2;
+        if (b->kind == V_LIST) {         /* (one entry of the playlist) */
+            nav_pop();
+            memset(&P, 0, sizeof P);
+            P.from_list = 1;
+            P.list = (uint8_t)b->list;
+            P.first = (uint32_t)b->cur;
+            P.n = P.lim = 1;
+            play_go(b->name);
+            break;
+        }
+        /* fall through */
     case O_PLAY:
     case O_SHUF:
         if (id == O_SHUF && queue_mode() != Q_SHUFFLE) {

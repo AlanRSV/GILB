@@ -18,29 +18,17 @@
 #include "frame.h"
 #include "services/input.h"
 
-/* The volume key that moves up in lists (and back a page): VOL+ by default. A build with
- * REVERSE_LISTS=1 (make; -DRECHORD_LISTS_REVERSED=1) gives it to VOL- and down to VOL+, for whom
- * the lower button should move up. Only list movement and paging: the volume, value editors and
- * the power-on keys keep their keys. Key table data only: no code. */
-#if defined(RECHORD_LISTS_REVERSED) && RECHORD_LISTS_REVERSED
-#define KEY_LIST_UP KEY_DOWN
-#define KEY_LIST_DN KEY_UP
-#else
-#define KEY_LIST_UP KEY_UP
-#define KEY_LIST_DN KEY_DOWN
-#endif
-
-/* The volume key that raises a value (the volume, a slider, an EQ band, the brightness shortcut;
- * seeking forward): VOL+ by default. A build with SWAP_VOLUME=1 (make; -DRECHORD_VOLUME_SWAPPED=1)
- * gives it to VOL- (a 512 MB tester, 2026-11-28: lists as REVERSE_LISTS=1, the volume the other
- * way). Lists keep KEY_LIST_*; the power-on keys keep theirs. Key table data only: no code. */
-#if defined(RECHORD_VOLUME_SWAPPED) && RECHORD_VOLUME_SWAPPED
-#define KEY_VOL_UP KEY_DOWN
-#define KEY_VOL_DN KEY_UP
-#else
-#define KEY_VOL_UP KEY_UP
-#define KEY_VOL_DN KEY_DOWN
-#endif
+/* The key tables' list keys (moving up and down in lists, and back a page) and volume keys (the
+ * volume, a slider, an EQ band, the brightness shortcut; seeking forward), which nav_kmap() turns
+ * into VOL+ or VOL- by Settings > Buttons (g_cfg.keys_list, keys_vol: 1 = VOL- moves up / turns it
+ * up). Their defaults are the build's: REVERSE_LISTS=1 (make; -DRECHORD_LISTS_REVERSED=1) VOL- up in
+ * lists, SWAP_VOLUME=1 (-DRECHORD_VOLUME_SWAPPED=1) VOL- for louder (a 512 MB tester, 2026-11-28).
+ * The power-on keys keep theirs. */
+#define KEY_LIST_UP 0x40
+#define KEY_LIST_DN 0x41
+#define KEY_VOL_UP  0x42
+#define KEY_VOL_DN  0x43
+int nav_kmap(int k);                      /* a key table's key as KEY_UP / KEY_DOWN (others as they are) */
 
 /* ---- actions ---- */
 enum {

@@ -75,13 +75,14 @@ MEMORY
        0x0304A000, docs/community.md 4.2, and is dead once our code runs). OVL_WIN 14 KiB (its
        largest overlay is under 11 KiB), then OVL_FS, 8 KiB (the file system's writer), then
        the music library's 38 KiB to 0x0304F000, so it never takes a window from the USB DAC or
-       USB-C earphones: OVL_LIB (26 KiB: the job's dispatcher, the views, the lists, the screens)
-       and OVL_LPH (12 KiB at 0x0304C000: the job's walk or its build, by turns; one job phase at a
-       time, services/lib_job.c). Code and read-only data only: an overlay's .data and .bss are
-       resident. */
+       USB-C earphones: OVL_LIB (27 KiB: the job's dispatcher, the views, the lists, the screens)
+       and OVL_LPH (11 KiB at 0x0304C400: the job's walk or its build, by turns; one job phase at a
+       time, services/lib_job.c; its largest, lbuild, about 10.8 KiB). The 1 KiB between them moved
+       from OVL_LPH to OVL_LIB on 2026-12-10 (Play next / Add to queue). Code and read-only data
+       only: an overlay's .data and .bss are resident. */
     OVL_WIN (rx)  : ORIGIN = 0x03040000, LENGTH = 0x00003800
-    OVL_LIB (rx)  : ORIGIN = 0x03045800, LENGTH = 0x00006800
-    OVL_LPH (rx)  : ORIGIN = 0x0304C000, LENGTH = 0x00003000
+    OVL_LIB (rx)  : ORIGIN = 0x03045800, LENGTH = 0x00006C00
+    OVL_LPH (rx)  : ORIGIN = 0x0304C400, LENGTH = 0x00002C00
 
     /* OVL_FS: the 8 KiB between them: the file-system writer's overlay (fsw) alone, loaded at its
        first use and never evicted, so it runs while any overlay is in OVL_WIN or OVL_LIB
@@ -432,7 +433,9 @@ NOCROSSREFS(.ovl_prg .ovl_lib)
 NOCROSSREFS(.ovl_prg .ovl_fsw)
 ASSERT(ovl_hdr_prg == ORIGIN(OVL_LPH), "prg must start with its header")
 ASSERT(SIZEOF(.ovl_prg) <= LENGTH(OVL_LPH), "the prg overlay is over the phase window")
-ASSERT(ORIGIN(OVL_LPH) >= 0x0304C000 && ORIGIN(OVL_WIN) >= 0x03030000 && ORIGIN(OVL_LIB) + LENGTH(OVL_LIB) <= 0x0304C000,
+/* (the library's window may end past 0x0304C000: a program writes over the part below; ovl_take evicts
+   it first and programs.c loads it again after: services/ovl.c, programs.c) */
+ASSERT(ORIGIN(OVL_LPH) >= 0x0304C000 && ORIGIN(OVL_WIN) >= 0x03030000,
        "a program's memory (0x03030000..0x0304C000) must be the input ring and the windows below the phase window")
 __ovl_fs_start = ORIGIN(OVL_FS);
 __ovl_fs_end   = ORIGIN(OVL_FS) + LENGTH(OVL_FS);

@@ -1549,14 +1549,8 @@ void ap_ui_loop(void)
         if (!s_adc_logged && time_ms() > 3000u) {   /* how the converter behaved (keys_adc) */
             const uint32_t *d = adc_diag();
 
-            s_adc_logged = 1;
-            log_printf("adc: %u done, %u timed out, bit6 %u; first: stas %x ctrl %x data %x after %u us; "
-                       "now ctrl %x stas %x; ch0..3 %d %d %d %d", (unsigned)d[ADC_DIAG_DONE],
-                       (unsigned)d[ADC_DIAG_TIMEOUTS], (unsigned)d[ADC_DIAG_BIT6],
-                       (unsigned)d[ADC_DIAG_FIRST_STAS], (unsigned)d[ADC_DIAG_FIRST_CTRL],
-                       (unsigned)d[ADC_DIAG_FIRST_DATA], (unsigned)d[ADC_DIAG_FIRST_US],
-                       (unsigned)d[ADC_DIAG_LAST_CTRL], (unsigned)d[ADC_DIAG_LAST_STAS],
-                       adc_value(0), adc_value(1), adc_value(2), adc_value(3));
+            s_adc_logged = 1;            /* (its log line went for Settings > Buttons' room, 2026-12-10:
+                                          * the boot trail keeps the same words, BCK_ADC_DIAG) */
             for (unsigned i = 0; i < ADC_DIAG_N; i++)
                 bootcrumb_kv(BCK_ADC_DIAG + i, d[i]);
             bootcrumb(BC_LOOP);                     /* persisted with them */
@@ -1564,6 +1558,26 @@ void ap_ui_loop(void)
 
         if (sdcard_tick())               /* card in / out, debounced (services/sdcard.c) */
             ui_invalidate_all();
+        {                                /* the headphones pulled out while playing: pause (as RECHO 0.10.1
+                                          * does: read every 300 ms, two alike to count; not with the music
+                                          * on Bluetooth or USB-C earphones) */
+            static uint32_t s_jack_at;
+            static int8_t s_jack = -1, s_jack_raw = -1;
+
+            if (time_ms() - s_jack_at >= 300u) {
+                int j = board_jack();
+
+                s_jack_at = time_ms();
+                if (j == s_jack_raw && j != s_jack) {
+                    log_printf("jack: %d", j);   /* (0 out, 1 or 2 in) */
+                    if (!j && s_jack > 0 && player_get_state() == PLAYER_PLAYING && !bt_routed() &&
+                        !usb_out_active() && player_pause() == PLAYER_OK)
+                        nav_toast(ICON_HEADPHONES, TOAST_TEXT, "Headphones out: paused");
+                    s_jack = (int8_t)j;
+                }
+                s_jack_raw = (int8_t)j;
+            }
+        }
         switch (sd_event(NULL)) {        /* ... and the library told (its index is per card serial) */
         case SD_EV_INSERTED: ap_lib_volume(1, LIB_EV_MOUNTED); break;
         case SD_EV_REMOVED:  ap_lib_volume(1, LIB_EV_GONE); break;

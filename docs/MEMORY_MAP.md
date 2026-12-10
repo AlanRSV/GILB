@@ -21,8 +21,8 @@ overlays in windows at 0x0307A008, 0x0307BF08, 0x0308B638). Sources: `firmware/f
 | 0x03030000..0x03040000 | 64 KiB | the audio input ring (A writes, B reads) | audio/audio_shared.h AS_IN_RING |
 | **0x03040000..0x03043800** | **14 KiB** | **the modes' window (OVL_WIN)**: one overlay at a time (usbdac, usbout, dev, libtag, npx) | round6 |
 | **0x03043800..0x03045800** | **8 KiB** | **the file system's window (OVL_FS)**: the file-system writer's overlay (fsw) alone, never evicted | sd-rw, round6 |
-| **0x03045800..0x0304C000** | **26 KiB** | **the library's window (OVL_LIB)**: the music library (lib) alone, never evicted | library, round6; lib-slices (was 38 KiB to 0x0304F000) |
-| **0x0304C000..0x0304F000** | **12 KiB** | **the library's phase window (OVL_LPH)**: the library job's walk (lwalk) or its build (lbuild), swapped by the job only, between its phases | lib-slices (carved from the library's own 38 KiB) |
+| **0x03045800..0x0304C400** | **27 KiB** | **the library's window (OVL_LIB)**: the music library (lib) alone, never evicted | library, round6; lib-slices (was 38 KiB to 0x0304F000); 1 KiB from OVL_LPH 2026-12-10 |
+| **0x0304C400..0x0304F000** | **11 KiB** | **the library's phase window (OVL_LPH)**: the library job's walk (lwalk) or its build (lbuild), swapped by the job only, between its phases; also layb and prg | lib-slices (carved from the library's own 38 KiB) |
 | 0x0304F298.. | | the loaded image (IMG offset 0; the payload from 0x0304F490) | docs/HANDOVER.md "PHASE A AUDIT RESULT" |
 | 0x03050000..0x03077820 | 161824 B | FW_CODE: vectors, code, read-only data, the .data load image; executes in place | firmware_ap.ld |
 | 0x03077900..0x0308FF00 | 99840 B | the fonts window ("fonts" module, 92472 B, loaded at boot) | drivers/text_load.c |

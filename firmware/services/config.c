@@ -33,6 +33,7 @@ static const char *const k_cpu_b[] = { "96", "auto", "stock" };       /* CFG_CPU
 const char *const g_eq_names[9] = { "Off", "Retro", "Bass", "Heavy", "Pop", "Jazz", "Unique", "Custom", "Headphone" };
 static const char *const k_libdata[] = { "sd", "internal" };          /* LIB_DATA_* (library) */
 static const char *const k_rg[] = { "off", "track", "album" };        /* replaygain= */
+static const char *const k_vkey[] = { "vol+", "vol-" };               /* list_up=, volume_up= */
 static const char *const k_clock[] = { "12", "24", "off" };           /* clock= (CFG_CLOCK_*) */
 static const char *const k_grid[] = { "year", "name" };               /* album_grid= */
 static const char *const k_look[] = { "modern", "retro" };            /* look= */
@@ -52,6 +53,8 @@ void config_defaults(void)
     g_cfg.resume = CFG_RESUME_FOLDER;
     g_cfg.strip = 0;
     g_cfg.idle = 1;
+    g_cfg.keys_list = RECHORD_LISTS_REVERSED;   /* (make REVERSE_LISTS=, SWAP_VOLUME=) */
+    g_cfg.keys_vol = RECHORD_VOLUME_SWAPPED;
     g_cfg.tags = 1;
     g_cfg.cpu = 0;
     g_cfg.dac_mhz = 50;                      /* the DAC needs ~7-12 % of it (QEMU profile) */
@@ -128,6 +131,10 @@ OVL_TEXT(lay) static void set(const char *k, const char *v)
         g_cfg.strip = (uint8_t)i;
     else if (!strcmp(k, "idle") && (i = pick(v, k_off_on, 2)) >= 0)
         g_cfg.idle = (uint8_t)i;
+    else if (!strcmp(k, "list_up") && (i = pick(v, k_vkey, 2)) >= 0)
+        g_cfg.keys_list = (uint8_t)i;
+    else if (!strcmp(k, "volume_up") && (i = pick(v, k_vkey, 2)) >= 0)
+        g_cfg.keys_vol = (uint8_t)i;
     else if (!strcmp(k, "tags") && (i = pick(v, k_off_on, 2)) >= 0)
         g_cfg.tags = (uint8_t)i;
     else if (!strcmp(k, "cpu") && (i = pick(v, k_cpu, 2)) >= 0)
@@ -342,10 +349,12 @@ static int text_of(char *t, unsigned long cap)
                     "# GILB settings 2: key=value\n"   /* (2: themes listed again after a USB session, F2:
                                                           * GILB's Land may then set theme= too) */
                     "play=%s\nbrightness=%u\nscreen_off=%s\nauto_off=%s\nusb=%s\nresume=%s\nstrip=%s\nidle=%s\n"
+                    "list_up=%s\nvolume_up=%s\n"
                     "tags=%s\ncpu=%s\ndac_mhz=%u\ndac_charge=%s\nusb_out=%s\nusb_vbus=%s\nusb_out_ma=%u\nvolume=%s\n"
                     "# where the browser and the player were\nbrowse=%s\ncursor=%u\n%s%s%s",
                     k_play[g_cfg.play % 4u], g_cfg.brightness, so, ao, k_usb[g_cfg.usb % 4u],
-                    k_resume[g_cfg.resume % 3u], k_off_on[g_cfg.strip & 1u], k_off_on[g_cfg.idle & 1u], k_off_on[g_cfg.tags & 1u],
+                    k_resume[g_cfg.resume % 3u], k_off_on[g_cfg.strip & 1u], k_off_on[g_cfg.idle & 1u],
+                    k_vkey[g_cfg.keys_list & 1u], k_vkey[g_cfg.keys_vol & 1u], k_off_on[g_cfg.tags & 1u],
                     k_cpu[g_cfg.cpu & 1u], g_cfg.dac_mhz, k_dac_charge[g_cfg.dac_charge % 3u],
                     k_off_on[g_cfg.usb_out & 1u], k_usb_vbus[g_cfg.usb_vbus & 1u], g_cfg.usb_out_ma, vol, g_cfg.browse, g_cfg.cursor,
                     g_cfg.track[0] ? "track=" : "", g_cfg.track, g_cfg.track[0] ? "\n" : "");

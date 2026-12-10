@@ -162,6 +162,15 @@ int board_adc_ch2(void)
 #endif
 }
 
+/* The headphone jacks (RECHO 0.10.1 0x03055EC0; stock reads the same two pins): GPIO0.13, pulled up,
+ * high with a plug in one jack; GPIO2.8 low with a plug in the other. 0 = both empty. Both pins stay
+ * GPIO inputs from board_early_init (nothing muxes them). */
+int board_jack(void)
+{
+    REG32(0x50010014u) = 0x00200020u;                /* GRF: GPIO0.13 pulled up (GPIO0.11's: emmc sd_present) */
+    return (int)((GPIO0->ext_porta >> 13) & 1u) | (int)(~GPIO2->ext_porta >> 7 & 2u);
+}
+
 /* GPIO2.3 (RECHO and stock): with the cable in, 1 = charged, 0 = charging. */
 int board_charge_done(void)
 {

@@ -259,7 +259,7 @@ void nav_header(hdr_t *h)
 
 enum { H_NP, H_FOLDERS, H_LIB, H_QUEUE, H_BT, H_USB, H_SETTINGS, H_N };
 extern const page_t pg_vols, pg_queue, pg_set;
-enum { G_ROOT, G_PLAYBACK, G_DISPLAY, G_POWER, G_USB, G_SYSTEM, G_DEV };
+enum { G_ROOT, G_PLAYBACK, G_DISPLAY, G_POWER, G_USB, G_SYSTEM, G_DEV, G_KEYS };
 
 static int home_ids(uint8_t *ids)
 {
@@ -1271,7 +1271,7 @@ void np_act(int a, int i)
         }
         K.on = 1;
         K.key = ev->key;
-        K.dir = ev->key == KEY_VOL_UP ? 1 : -1;
+        K.dir = ev->key == nav_kmap(KEY_VOL_UP) ? 1 : -1;
         K.t0 = ev->t_ms;
         K.from = (uint32_t)player_get_position_ms();
         K.to = seek_target(0);
@@ -1996,6 +1996,7 @@ static void apply_libdata(void) { g_lib.data = g_cfg.libdata; ap_lib_data_change
 static const set_t g_root[] = {
     { ICON_PLAY, S_OPEN, 0, 0, "Playback", 0, 0, 0, &pg_set, G_PLAYBACK },
     { ICON_SUN, S_OPEN, 0, 0, "Display", 0, 0, 0, &pg_set, G_DISPLAY },
+    { ICON_CHIP, S_OPEN, 0, 0, "Buttons", 0, 0, 0, &pg_set, G_KEYS },
     { ICON_POWER, S_OPEN, 0, 0, "Power", 0, 0, 0, &pg_set, G_POWER },
     { ICON_USB, S_OPEN, 0, 0, "USB", 0, 0, 0, &pg_set, G_USB },
     { ICON_BT, S_OPEN, 0, 0, "Bluetooth", 0, 0, 0, &pg_bt, 0 },
@@ -2023,6 +2024,12 @@ static const set_t g_display[] = {
     { ICON_INFO, S_CYCLE, 3, CFG_CLOCK_12, "Clock", &g_cfg.clock, n_clock },
     { ICON_CLOCK, S_CYCLE, 2, 1, "Idle screen", &g_cfg.idle, n_offon },   /* (ui/idle.c: the clock while nothing plays) */
     { ICON_ALBUM, S_CYCLE, 2, 0, "Album grid", &g_cfg.grid, n_grid },   /* (Library > Albums: ui/nav.c) */
+};
+/* which volume key moves up in lists, which turns the volume up (ui/nav.h nav_kmap) */
+static const char *const n_vkey[] = { "VOL+", "VOL" MINUS };
+static const set_t g_keys[] = {
+    { ICON_CHIP, S_CYCLE, 2, RECHORD_LISTS_REVERSED, "Up in lists", &g_cfg.keys_list, n_vkey },
+    { ICON_SPEAKER, S_CYCLE, 2, RECHORD_VOLUME_SWAPPED, "Volume up", &g_cfg.keys_vol, n_vkey },
 };
 extern const page_t pg_batt, pg_about, pg_diag, pg_dev;
 static const set_t g_power[] = {
@@ -2067,9 +2074,9 @@ static const struct { const char *title; uint8_t icon, n; const set_t *rows; } k
     { "Settings", ICON_GEAR, ROWS(g_root), g_root }, { "Playback", ICON_PLAY, ROWS(g_playback), g_playback },
     { "Display", ICON_SUN, ROWS(g_display), g_display }, { "Power", ICON_POWER, ROWS(g_power), g_power },
     { "USB", ICON_USB, ROWS(g_usb), g_usb }, { "System", ICON_INFO, ROWS(g_system), g_system },
-    { "Developer", ICON_BUG, ROWS(g_dev), g_dev },
+    { "Developer", ICON_BUG, ROWS(g_dev), g_dev }, { "Buttons", ICON_CHIP, ROWS(g_keys), g_keys },
 };
-#define GRP (k_groups[nav_arg() < 7 ? nav_arg() : 0])
+#define GRP (k_groups[nav_arg() < 8 ? nav_arg() : 0])
 
 static const set_t *s_edit;              /* the setting a choice list / the slider edits */
 static uint8_t s_orig;

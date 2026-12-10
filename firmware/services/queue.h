@@ -30,6 +30,10 @@ int queue_from_list(int n, int start, int (*get)(int i, fs_ref_t *r, int *kind))
  * queue_add_list appends get(from..to-1) while there is room and returns the next i. */
 void queue_go_on(void);
 int queue_add_list(int from, int to, int (*get)(int i, fs_ref_t *r, int *kind));
+/* Play next (next = 1: after the track heard, or after the one the engine has read ahead) or add to
+ * the end (next = 0): get(0..n-1) while there is room (in order, the heard tracks make room). The
+ * number added. The queue's going on past Q_MAX ends, but for a folder's or tree's after a play next. */
+int queue_insert(int next, int n, int (*get)(int i, fs_ref_t *r, int *kind));
 void queue_clear(void);
 
 /* Positions count from the queue's start: past Q_MAX tracks the first ones are dropped (queue.c),

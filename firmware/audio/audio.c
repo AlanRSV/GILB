@@ -1803,7 +1803,7 @@ static void track_line(void)
     uint32_t f = AS->trk_frames, mhz100 = f ? (uint32_t)(cyc * AS->trk_rate / f / 10000u) : 0u;
 
     s_trk_logged = AS->trk_seq;
-    log_printf("clock: track %u: point %s, core B at %u MHz, %u.%02u M cycles/s decoding (%u Hz, %u frames)",
+    log_printf("clock: track %u: %s, B %u MHz, %u.%02u Mc/s (%u Hz, %u fr)",
                (unsigned)AS->trk_seq, clock_point_name(AS->trk_point), (unsigned)(AS->trk_hz / 1000000u),
                (unsigned)(mhz100 / 100u), (unsigned)(mhz100 % 100u), (unsigned)AS->trk_rate, (unsigned)f);
 }

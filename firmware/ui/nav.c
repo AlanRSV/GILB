@@ -725,7 +725,7 @@ void nav_keys_changed(void)
 
     memset(&k, 0, sizeof k);
     for (const keydef_t *d = p ? p->keys : NULL; d && d->key; d++) {
-        int s = key_slot(d->key);
+        int s = key_slot(nav_kmap(d->key));
         const char *l = d->label;
 
         if (s < 0 || !l)
@@ -827,7 +827,7 @@ static void layer_key(const input_event_t *ev)
     switch (ev->key) {
     case KEY_UP:
     case KEY_DOWN:
-        ap_brightness(ev->key == KEY_VOL_UP ? 1 : -1);
+        ap_brightness(ev->key == nav_kmap(KEY_VOL_UP) ? 1 : -1);
         nav_toast(ICON_SUN, TOAST_TEXT, "Brightness %u / 8", g_cfg.brightness);
         break;
     case KEY_SELECT:
@@ -844,10 +844,17 @@ static void layer_key(const input_event_t *ev)
     }
 }
 
+int nav_kmap(int k)
+{
+    if ((unsigned)(k - KEY_LIST_UP) < 4u)
+        k = ((k & 1) ^ (k < KEY_VOL_UP ? g_cfg.keys_list : g_cfg.keys_vol)) ? KEY_DOWN : KEY_UP;
+    return k;
+}
+
 static const keydef_t *lookup(const page_t *p, const input_event_t *ev)
 {
     for (const keydef_t *d = p ? p->keys : NULL; d && d->key; d++)
-        if (d->key == ev->key && d->gest == ev->gesture)
+        if (nav_kmap(d->key) == ev->key && d->gest == ev->gesture)
             return d;
     return NULL;
 }

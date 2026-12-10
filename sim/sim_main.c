@@ -154,6 +154,7 @@ static int save_shot(const char *path)
  *   sdin FILE / sdout  a microSD card image put in / pulled while running
  *   usbdisk CMD        a cable in; the next USB disk session runs CMD (sh) on the images, then ejects
  *   cableout           the cable out
+ *   jackout / jackin   the headphones pulled out / put in
  *   quit
  * KEY: UP DOWN PLAY BACK MENU POWER (also VOL+ VOL- SELECT). # starts a comment. */
 
@@ -206,6 +207,10 @@ static void script_step(void)
             g_sim_usb_cmd = usbcmd;
         } else if (!strcmp(cmd, "cableout")) {   /* the cable pulled (a charger that cuts out) */
             g_sim_usb_cmd = NULL;
+        } else if (!strcmp(cmd, "jackout") || !strcmp(cmd, "jackin")) {   /* headphones pulled / put in */
+            extern int g_sim_jack;
+
+            g_sim_jack = cmd[4] == 'i';
         } else if (!strcmp(cmd, "sdout")) {
             sim_sd_eject();
         } else if (!strcmp(cmd, "quit")) {
