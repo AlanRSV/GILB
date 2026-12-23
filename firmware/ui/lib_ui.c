@@ -26,6 +26,7 @@
 #include "services/lib_int.h"
 #include "services/lib_m3u.h"
 #include "services/queue.h"
+#include "services/play_order.h"
 #include "services/config.h"
 #include "ui/layout.h"
 
@@ -34,7 +35,8 @@
 
 /* screens.c and player_audio.c (resident) */
 void np_play_fn(const char *name, int (*start)(void));
-int player_open_list(int n, int start, int (*get)(int i, fs_ref_t *r, int *kind), const char *src);
+int player_open_list(int n, int start, int (*get)(int i, fs_ref_t *r, int *kind), const char *src,
+                     int cont);
 
 /* ---- context per stack depth ---- */
 
@@ -198,15 +200,9 @@ int lib_ref_path(const fs_ref_t *r, char *out, int n)
 
 /* ---- playing ---- */
 
-static struct {
-    uint8_t vol, sec, list, from_list, mode;  /* mode: P_RANGE, P_SHUFFLE, P_GENRE */
-    uint32_t first, n, start;        /* rows [first, first + n) of sec, from row `start` */
-    uint32_t lim;                    /* i below it (get_row, get_entry) is the list's: the queue goes
-                                      * on past its first n (lib_ui_more) */
-    uint32_t off, stride, total;     /* P_SHUFFLE: row i = (off + i x stride) mod total */
-    uint32_t ga, gn, gk, gj, gfirst, gcount;  /* P_GENRE: albums [ga, ga + gn) of sec (GENALB, YEARALB) */
-} P;
-enum { P_RANGE, P_SHUFFLE, P_GENRE };
+lib_play_t g_lib_play;
+#define P g_lib_play
+
 static m3u_ent_t s_e;                /* one entry being read (never two at once) */
 static char s_src[160];              /* the start track's folder (the resume record) */
 static int s_missing;
@@ -214,13 +210,12 @@ static int s_missing;
 static int get_row(int i, fs_ref_t *r, int *kind)
 {
     lib_row_t x;
-    uint32_t k = P.first + (uint32_t)i;
+    uint32_t k;
     int sec = P.sec;
 
-    if (P.mode == P_SHUFFLE) {
-        k = (uint32_t)((P.off + (uint64_t)i * P.stride) % P.total);
-        sec = LS_ALBTRK;
-    } else if (P.mode == P_GENRE) {      /* (asked for in order: 0, 1, 2 ...) */
+    if (!P.genre) {
+        k = P.first + order_row(&P.o, (uint32_t)i);
+    } else {      /* (asked for in order: 0, 1, 2 ...) */
         while (P.gj >= P.gcount) {
             if (P.gk >= P.gn || rd(P.vol, sec, P.ga + P.gk++, &x))
                 return -1;
@@ -242,15 +237,26 @@ static int get_entry(int i, fs_ref_t *r, int *kind)
 {
     m3u_ent_t *e = &s_e;
 
-    if (m3u_entry((int)P.first + i, e) || !(*kind = dirlist_kind(e->path)) || lib_path_ref(e->path, r)) {
+    if (m3u_entry((int)(P.first + order_row(&P.o, (uint32_t)i)), e) || !(*kind = dirlist_kind(e->path)) || lib_path_ref(e->path, r)) {
         s_missing++;
         return -1;
     }
     return 0;
 }
 
+static int list_find(void)            /* the playlist opened, wherever it is among them now */
+{
+    if (!g_nlists)
+        m3u_lists();                 /* (just started: QUEUE.BIN's list) */
+    for (int k = 0; k < g_nlists; k++)
+        if (!strcmp(g_lists[k].file, P.file))
+            return m3u_open(k);
+    return -1;
+}
+
 static int start_play(void)
 {
+    int cont = P.o.total <= Q_MAX ? QC_NONE : P.genre ? QC_LIB : QC_MIX;   /* (it goes on: lib_ui_more) */
     fs_ref_t r;
     int kind, rc;
     char *s;
@@ -258,25 +264,22 @@ static int start_play(void)
     s_missing = 0;
     s_src[0] = 0;
     if (P.from_list) {
-        if (m3u_open(P.list) < 0)
+        if (list_find() < 0)
             return PLAYER_ERR_EMPTY;
-        if (m3u_entry((int)(P.first + P.start), &s_e) == 0 && (s = strrchr(s_e.path, '/')) != 0) {
+        if (m3u_entry((int)(P.first + order_row(&P.o, P.start)), &s_e) == 0 && (s = strrchr(s_e.path, '/')) != 0) {
             *s = 0;
             snprintf(s_src, sizeof s_src, "%s", s_e.path);
         }
-        rc = player_open_list((int)P.n, (int)P.start, get_entry, s_src);
+        rc = player_open_list((int)P.n, (int)P.start, get_entry, s_src, cont);
         if (s_missing)
             nav_toast(ICON_WARN, TOAST_WARN, "%d not found", s_missing);
         return rc;
     }
-    if (P.mode == P_RANGE && get_row((int)P.start, &r, &kind) == 0 && lib_ref_path(&r, s_src, sizeof s_src) == 0 &&
+    if (!P.genre && get_row((int)P.start, &r, &kind) == 0 && lib_ref_path(&r, s_src, sizeof s_src) == 0 &&
         (s = strrchr(s_src, '/')) != 0)
         *s = 0;
     P.gk = P.gj = P.gcount = 0;
-    rc = player_open_list((int)P.n, (int)P.start, get_row, s_src);
-    if (rc == PLAYER_OK && P.lim > P.n)
-        queue_go_on();                   /* (a playlist doesn't: its file is the Playlists page's too) */
-    return rc;
+    return player_open_list((int)P.n, (int)P.start, get_row, s_src, cont);
 }
 
 /* Options > Play next / Add to queue: the rows P names into the queue playing (or paused), else
@@ -285,136 +288,142 @@ static uint8_t s_qadd;               /* 1 play next, 2 add to queue, for the nex
 
 static void play_go(const char *name)
 {
-    int ps = player_get_state(), next = s_qadd == 1, m = 0;
+    int next = s_qadd == 1, m = 0;
 
-    if (!s_qadd || (ps != PLAYER_PLAYING && ps != PLAYER_PAUSED)) {
-        s_qadd = 0;
+    if (!s_qadd) {
         np_play_fn(name, start_play);
         return;
     }
     s_qadd = 0;
     s_missing = 0;
     P.gk = P.gj = P.gcount = 0;
-    if (!P.from_list || m3u_open(P.list) >= 0)
-        m = queue_insert(next, (int)P.lim, P.from_list ? get_entry : get_row);
+    if (!P.from_list || list_find() >= 0)
+        m = queue_insert(next, (int)P.o.total, P.from_list ? get_entry : get_row);
     if (!m)
         nav_toast(ICON_WARN, TOAST_WARN, s_missing ? "Not found" : "The queue is full");
-    else if ((uint32_t)m < P.lim)
-        nav_toast(ICON_QUEUE, TOAST_WARN, "%d of %u added: the queue is full", m, (unsigned)P.lim);
+    else if ((uint32_t)m < P.o.total)
+        nav_toast(ICON_QUEUE, TOAST_WARN, "%d of %u added: the queue is full", m, (unsigned)P.o.total);
     else
         nav_toast(next ? ICON_NEXT : ICON_QUEUE, TOAST_TEXT, next ? "Playing next" DOT "%s" : "Added to queue" DOT "%s", name);
 }
 
-/* The queue reached its last track: the list's next ones (services/queue.c queue_more). */
-int lib_ui_more(void)
+static void view_enter(int first);
+
+/* The queue reached its last track: the list's next ones (services/queue.c queue_more). anchor: Shuffle
+ * was turned on or off: the rows after the queue's last in their new order. */
+int lib_ui_more(int anchor)
 {
-    P.n = (uint32_t)queue_add_list((int)P.n, (int)P.lim, get_row);
+    uint32_t to = P.o.total;
+
+    if (!to || (P.from_list && list_find() < 0))
+        return 0;
+    if (anchor) {
+        uint32_t i = (uint32_t)queue_count() - 1u;
+
+        order_anchor(&P.o, i, order_row(&P.o, i), g_cfg.shuffle ? queue_rnd() | 1u : 0u);
+        P.n = i + 1u;
+    }
+    if (P.genre) {
+        if (P.n >= to && g_cfg.repeat == Q_REP_ALL)
+            P.n = P.gk = P.gj = P.gcount = 0;     /* (the next round) */
+    } else {
+        to = order_end(&P.o, P.n - 1u);
+    }
+    if (to > P.n + Q_MAX || (g_cfg.repeat == Q_REP_ALL && !P.genre))
+        to = P.n + Q_MAX;                /* (and an end when none of them can be found) */
+    P.n = (uint32_t)queue_add_list((int)P.n, (int)to, P.from_list ? get_entry : get_row);
+    if (P.from_list && nav_top() == &pg_lview)
+        view_enter(0);                   /* (the playlist on the screen opened again) */
     return 1;
 }
 
-/* Play rows [first, first + n) of sec from row `at` (Q_MAX of them around it). */
+#define ANY 0xFFFFFFFFu                  /* no track picked: the first, or with shuffle any */
+
+/* P's list from row `at` (more than Q_MAX rows: Q_MAX of them around it, or shuffled over all of them). */
+static void play_at(uint32_t at, const char *name)
+{
+    int ps = player_get_state();
+
+    if (ps != PLAYER_PLAYING && ps != PLAYER_PAUSED)
+        s_qadd = 0;                      /* (Options > Play next with nothing playing: played) */
+    P.n = P.o.total < Q_MAX ? P.o.total : Q_MAX;
+    if (at == ANY)
+        at = g_cfg.shuffle && !s_qadd ? queue_rnd() % (P.genre ? P.n : P.o.total) : 0u;
+    if (P.o.total > Q_MAX && !P.genre && !s_qadd) {
+        if (g_cfg.shuffle) {
+            order_anchor(&P.o, 0, at, queue_rnd() | 1u);
+            at = 0;
+        } else {
+            P.o.off = at > 50u ? at - 50u : 0u;
+            if (P.o.off + Q_MAX > P.o.total)
+                P.o.off = P.o.total - Q_MAX;
+            at -= P.o.off;
+        }
+    }
+    P.start = at;
+    play_go(name);
+}
+
+/* Play rows [first, first + n) of sec from row `at` of them. */
 static void play_range(int vol, int sec, uint32_t first, uint32_t n, uint32_t at, const char *name)
 {
-    uint32_t lo = 0, all = n;
-
     if (!n)
         return;
-    if (n > Q_MAX) {
-        lo = at - first > 50u ? at - first - 50u : 0u;
-        if (lo + Q_MAX > n)
-            lo = n - Q_MAX;
-        n = Q_MAX;
-    }
     memset(&P, 0, sizeof P);
     P.vol = (uint8_t)vol;
     P.sec = (uint8_t)sec;
-    P.first = first + lo;
-    P.n = n;
-    P.lim = all - lo;
-    P.start = at - first - lo;
-    play_go(name);
+    P.first = first;
+    P.o.total = n;
+    play_at(at, name);
 }
 
-static void play_list(int k, int at, const char *name)
+/* Entries [first, first + n) of playlist k. */
+static void play_entries(int k, uint32_t first, uint32_t n, uint32_t at, const char *name)
 {
-    int n = m3u_open(k), lo = 0, all = n;
-
-    if (n <= 0) {
-        nav_toast(ICON_NOTE, TOAST_TEXT, "This list is empty");
-        return;
-    }
-    if (n > Q_MAX) {
-        lo = at > 50 ? at - 50 : 0;
-        if (lo + Q_MAX > n)
-            lo = n - Q_MAX;
-        n = Q_MAX;
-    }
     memset(&P, 0, sizeof P);
     P.from_list = 1;
-    P.list = (uint8_t)k;
-    P.first = (uint32_t)lo;
-    P.n = (uint32_t)n;
-    P.lim = (uint32_t)(all - lo);
-    P.start = (uint32_t)(at - lo);
-    play_go(name);
+    memcpy(P.file, g_lists[k].file, sizeof P.file);
+    P.first = first;
+    P.o.total = n;
+    play_at(at, name);
 }
 
-static uint32_t s_rng = 0x2545F491u;
-
-static uint32_t rnd(void)
+static void play_list(int k, uint32_t at, const char *name)
 {
-    s_rng ^= s_rng << 13;
-    s_rng ^= s_rng >> 17;
-    s_rng ^= s_rng << 5;
-    return s_rng;
+    int n = m3u_open(k);
+
+    if (n <= 0)
+        nav_toast(ICON_NOTE, TOAST_TEXT, "This list is empty");
+    else
+        play_entries(k, 0, (uint32_t)n, at, name);
 }
 
-static uint32_t gcd(uint32_t a, uint32_t b)
-{
-    while (b) {
-        uint32_t t = a % b;
-
-        a = b;
-        b = t;
-    }
-    return a;
-}
-
-/* Q_MAX rows of ALBTRK at most: a genre's or a year's albums' tracks (rows of gsec: GENALB, YEARALB),
- * or (genre_n < 0) any, shuffled. */
+/* A genre's or a year's albums' tracks (rows of gsec: GENALB, YEARALB). */
 static void play_rows(int vol, int gsec, uint32_t genre_first, int genre_n, const char *name)
 {
-    uint32_t n = 0, total = idx_rows(vol, LS_ALBTRK);
     lib_row_t r;
 
     memset(&P, 0, sizeof P);
     P.vol = (uint8_t)vol;
     P.sec = (uint8_t)gsec;
-    if (genre_n < 0) {                   /* shuffle all: distinct rows, a random stride */
-        if (!total)
-            return;
-        s_rng ^= time_ms() * 2654435761u;
-        P.mode = P_SHUFFLE;
-        P.total = total;
-        P.off = rnd() % total;
-        P.stride = 1u + rnd() % total;
-        while (total > 1u && (P.stride % total == 0u || gcd(P.stride % total, total) != 1u))
-            P.stride = P.stride % total + 1u;
-        n = total;
-    } else {
-        P.mode = P_GENRE;
-        P.ga = genre_first;
-        P.gn = (uint32_t)genre_n;
-        for (int a = 0; a < genre_n; a++) {
-            if (rd(vol, gsec, genre_first + (uint32_t)a, &r))
-                break;
-            n += r.b;
-        }
+    P.genre = 1;
+    P.ga = genre_first;
+    P.gn = (uint32_t)genre_n;
+    for (int a = 0; a < genre_n; a++) {
+        if (rd(vol, gsec, genre_first + (uint32_t)a, &r))
+            break;
+        P.o.total += r.b;
     }
-    P.lim = n;                           /* (every track of them: the queue goes on past Q_MAX) */
-    P.n = n < Q_MAX ? n : Q_MAX;
-    if (n)
-        play_go(name);
+    if (P.o.total)
+        play_at(ANY, name);
+}
+
+static void shuffle_on(void)             /* (as the browser's Shuffle folder: the setting) */
+{
+    if (!g_cfg.shuffle) {
+        g_cfg.shuffle = 1;
+        config_save_later();
+    }
 }
 
 /* ---- adding to lists (a few rows now; an album's or artist's as a task, a slice a pass) ---- */
@@ -594,7 +603,7 @@ static void root_act(int a, int i)
     switch (ids[i]) {
     case R_SONGS:
         if (a == A_OPEN_HOLD)
-            play_range(s_vol, LS_SONGS, 0, t->ntracks, 0, "All songs");
+            play_range(s_vol, LS_SONGS, 0, t->ntracks, ANY, "All songs");
         else
             push(&pg_lview, V_SONGS, s_vol, LS_SONGS, 0, idx_rows(s_vol, LS_SONGS), "All songs");
         break;
@@ -604,7 +613,7 @@ static void root_act(int a, int i)
     case R_YEARS:   push(&pg_lview, V_GENRES, s_vol, LS_YEARS, 0, idx_rows(s_vol, LS_YEARS), "Years"); break;
     case R_FAVS:
         if (a == A_OPEN_HOLD) {
-            play_list(0, 0, "Favourites");
+            play_list(0, ANY, "Favourites");
         } else {
             m3u_lists();
             m3u_open(0);
@@ -612,7 +621,10 @@ static void root_act(int a, int i)
         }
         break;
     case R_LISTS:   m3u_lists(); push(&pg_llists, V_LISTS, s_vol, 0, 0, 0, "Playlists"); break;
-    case R_SHUFFLE: play_rows(s_vol, 0, 0, -1, "Shuffle all"); break;
+    case R_SHUFFLE:
+        shuffle_on();
+        play_range(s_vol, LS_SONGS, 0, t->ntracks, ANY, "Shuffle all");
+        break;
     case R_SOURCE:
         s_vol = !s_vol;
         list_reload();
@@ -795,12 +807,12 @@ static void open_row(ctx_t *c, int i, int hold)
     char nm[48];
 
     if (c->kind == V_LIST) {
-        play_list(c->list, i, c->name);
+        play_list(c->list, (uint32_t)i, c->name);
         return;
     }
     if (rc == -1) {                      /* an artist's "All songs" */
         if (hold)
-            play_range(c->vol, LS_ALBTRK, c->a_first, c->d, c->a_first, c->name);
+            play_range(c->vol, LS_ALBTRK, c->a_first, c->d, ANY, c->name);
         else
             push(&pg_lview, V_ASONGS, c->vol, LS_ALBTRK, c->a_first, c->d, c->name);
         return;
@@ -811,23 +823,23 @@ static void open_row(ctx_t *c, int i, int hold)
              "Unknown genre" : "Unknown album");
     switch (sec) {
     case LS_ALBTRK:
-        play_range(c->vol, LS_ALBTRK, c->first, c->n, c->first + (uint32_t)i - (c->kind == V_ARTIST), c->name);
+        play_range(c->vol, LS_ALBTRK, c->first, c->n, (uint32_t)i - (c->kind == V_ARTIST), c->name);
         break;
     case LS_SONGS:
-        play_range(c->vol, LS_SONGS, c->first, c->n, c->first + (uint32_t)i, "All songs");
+        play_range(c->vol, LS_SONGS, c->first, c->n, (uint32_t)i, "All songs");
         break;
     case LS_ALBUMS:
     case LS_ARTALB:
     case LS_GENALB:
     case LS_YEARALB:
         if (hold)
-            play_range(c->vol, LS_ALBTRK, x.a, x.b, x.a, nm);
+            play_range(c->vol, LS_ALBTRK, x.a, x.b, ANY, nm);
         else
             push(&pg_lview, V_ALBUM, c->vol, LS_ALBTRK, x.a, x.b, nm);
         break;
     case LS_ARTISTS:
         if (hold) {
-            play_range(c->vol, LS_ALBTRK, x.a, x.b, x.a, nm);
+            play_range(c->vol, LS_ALBTRK, x.a, x.b, ANY, nm);
         } else {
             ctx_t *n = ctx_new(V_ARTIST, c->vol, LS_ARTALB, x.c, x.d, nm);
 
@@ -953,7 +965,7 @@ static void lists_act(int a, int i)
         return;
     }
     if (a == A_OPEN_HOLD)
-        play_list(i, 0, g_lists[i].name);
+        play_list(i, ANY, g_lists[i].name);
     else if (a == A_OPEN)
         list_open(i);
 }
@@ -1168,31 +1180,23 @@ static void opt_act(int a, int i)
         s_qadd = id == O_NEXT ? 1 : 2;
         if (b->kind == V_LIST) {         /* (one entry of the playlist) */
             nav_pop();
-            memset(&P, 0, sizeof P);
-            P.from_list = 1;
-            P.list = (uint8_t)b->list;
-            P.first = (uint32_t)b->cur;
-            P.n = P.lim = 1;
-            play_go(b->name);
+            play_entries(b->list, (uint32_t)b->cur, 1, 0, b->name);
             break;
         }
         /* fall through */
     case O_PLAY:
     case O_SHUF:
-        if (id == O_SHUF && queue_mode() != Q_SHUFFLE) {
-            queue_set_mode(Q_SHUFFLE);   /* (as the browser's Shuffle folder: the play mode) */
-            g_cfg.play = Q_SHUFFLE;
-            config_save_later();
-        }
+        if (id == O_SHUF)
+            shuffle_on();
         nav_pop();
         if (b->kind == V_LISTS)
-            play_list(b->cur, 0, g_lists[b->cur].name);
+            play_list(b->cur, ANY, g_lists[b->cur].name);
         else if (s_osec == LS_GENRES || s_osec == LS_YEARS)   /* (the albums: the section before) */
             play_rows(b->vol, s_osec - 1, s_orow.c, (int)s_orow.d, B.name);
         else if (b->kind == V_LIST)
-            play_list(b->list, 0, b->name);
+            play_list(b->list, ANY, b->name);
         else
-            play_range(B.vol, LS_ALBTRK, B.first, B.n, B.first, B.name);
+            play_range(B.vol, LS_ALBTRK, B.first, B.n, ANY, B.name);
         break;
     case O_FAV:
         nav_pop();

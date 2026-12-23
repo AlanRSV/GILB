@@ -200,18 +200,6 @@ int np_loaded(void)
     return playing_clus(&c);
 }
 
-static const char *const k_modes[] = { "Normal", "Shuffle", "Repeat one", "Repeat all" };
-
-static int mode_icon(void)
-{
-    switch (queue_mode()) {
-    case Q_SHUFFLE:    return ICON_SHUFFLE;
-    case Q_REPEAT_ONE: return ICON_REPEAT1;
-    case Q_REPEAT_ALL: return ICON_REPEAT;
-    default:           return NO_ICON;
-    }
-}
-
 /* ---- the header (nav_tick, every pass) --------------------------------------------------------- */
 
 extern const page_t pg_dac;
@@ -225,12 +213,12 @@ void nav_header(hdr_t *h)
 
     audio_status(&st);
     h->icon = p ? p->icon : NO_ICON;
-    h->mode_icon = NO_ICON;
+    h->modes = 0;
     if (p == &pg_np) {
         h->np = 1;
         snprintf(h->title, sizeof h->title, "%u / %u", st.seq ? (unsigned)st.track.index + 1u : 0u,
                  (unsigned)queue_count());
-        h->mode_icon = (uint8_t)mode_icon();
+        h->modes = (uint8_t)(g_cfg.shuffle | g_cfg.repeat << 1);
         h->play = ps == PLAYER_PLAYING ? 1 : ps == PLAYER_PAUSED ? 2 : 0;   /* (Look: Retro shows it: ui/frame.c) */
     } else if (p) {
         if (p->title_fn)
@@ -838,6 +826,26 @@ static void initials(const char *s, char *o)
     o[n] = 0;
 }
 
+/* The next track's title (N.next), again when Shuffle or Repeat changes. */
+static void np_next(void)
+{
+    int nx = queue_next_pos(), ascii = 1;
+    char name[FS_NAME_MAX];
+
+    N.modes = (uint8_t)(g_cfg.shuffle | g_cfg.repeat << 1);
+    N.next[0] = 0;
+    if (nx < 0 || !queue_ref(nx) || fs_ref_name(queue_ref(nx), name, sizeof name) != 0)
+        return;
+    split_name(name, 1, N.next, sizeof N.next);
+    for (char *p = N.next; *p; p++) {
+        ascii &= (uint8_t)*p < 0x80u;
+        if (*p >= 'a' && *p <= 'z')
+            *p = (char)(*p - 32);
+    }
+    if (!ascii)
+        N.next[0] = 0;
+}
+
 static void np_load(const audio_status_t *st)
 {
     static const char *const codecs[] = { "", "FLAC", "WAV", "MP3", "AIFF", "AAC", "ALAC", "OGG", "OPUS", "WAV",
@@ -878,23 +886,7 @@ static void np_load(const audio_status_t *st)
         else
             snprintf(N.facts, sizeof N.facts, "%u.%u MB", (unsigned)(sz >> 20), (unsigned)((sz & 0xFFFFFu) * 10u >> 20));
     }
-    {
-        int nx = queue_next_pos();
-        char name[FS_NAME_MAX];
-
-        if (nx >= 0 && queue_ref(nx) && fs_ref_name(queue_ref(nx), name, sizeof name) == 0) {
-            int ascii = 1;
-
-            split_name(name, 1, N.next, sizeof N.next);
-            for (char *p = N.next; *p; p++) {
-                ascii &= (uint8_t)*p < 0x80u;
-                if (*p >= 'a' && *p <= 'z')
-                    *p = (char)(*p - 32);
-            }
-            if (!ascii)
-                N.next[0] = 0;
-        }
-    }
+    np_next();
 }
 
 /* DESIGN 2.2 N, revision 2 (no key bar): the tile 112 px at (6, 24), the text column x 126..312,
@@ -1004,6 +996,9 @@ static void np_poll(void)
             N.until = until;
             ui_invalidate(0, BODY_Y, DISPLAY_W - 1, DISPLAY_H - 1);
         }
+    } else if (N.seq == st.seq && N.modes != (g_cfg.shuffle | g_cfg.repeat << 1)) {
+        np_next();
+        ui_invalidate(0, BODY_Y, DISPLAY_W - 1, DISPLAY_H - 1);
     }
     if (K.on) {                               /* the seek's target follows the time held */
         if (!input_held_ms(K.key)) {          /* (its release never came: another key took the ladder) */
@@ -1429,12 +1424,16 @@ OVL_RODATA(usbdac) const page_t pg_dac = {
     .act = dac_act, .enter = dac_enter, .draw = dac_draw, .tick = dac_tick,
 };
 
-/* ---- Options (MENU hold): the thing's verbs, then the listening rows ---------------------------- */
+/* ---- Options (MENU hold): Shuffle and Repeat, the thing's verbs, the keys' lock ------------------- */
 
-enum { O_PREV, O_QUEUE, O_INFO, O_FOLDER, O_PLAYF, O_SHUF, O_LOCK, O_MODE, O_LFAV, O_LADD };
-static const uint8_t k_np_o[] = { O_PREV, O_QUEUE, O_INFO, O_FOLDER, O_LFAV, O_LADD, O_LOCK, O_MODE };
-static const uint8_t k_br_o[] = { O_PLAYF, O_SHUF, O_LOCK, O_MODE };
-static const uint8_t k_gen_o[] = { O_LOCK, O_MODE };
+static const char *const n_offon[] = { "Off", "On" };
+static const char *const n_repeat[] = { "Off", "All", "One song" };
+static void play_row(int repeat, int i);     /* the Settings rows' own action, below */
+
+enum { O_PREV, O_QUEUE, O_INFO, O_FOLDER, O_PLAYF, O_SHUF, O_LOCK, O_LFAV, O_LADD, O_SHUFFLE, O_REPEAT };
+static const uint8_t k_np_o[] = { O_SHUFFLE, O_REPEAT, O_PREV, O_QUEUE, O_INFO, O_FOLDER, O_LFAV, O_LADD, O_LOCK };
+static const uint8_t k_br_o[] = { O_PLAYF, O_SHUF, O_SHUFFLE, O_REPEAT, O_LOCK };
+static const uint8_t k_gen_o[] = { O_SHUFFLE, O_REPEAT, O_LOCK };
 extern const page_t pg_info;
 
 static const uint8_t *opt_ids(int *n)
@@ -1464,10 +1463,10 @@ static int opt_count(void)
 static void opt_row(int i, row_t *r)
 {
     static const char *const names[] = { "Previous track", "Queue", "Track info", "Go to folder", "Play folder",
-                                         "Shuffle folder", "Lock keys", "Play mode", "Add to favourites",
-                                         "Add to playlist" };
+                                         "Shuffle folder", "Lock keys", "Add to favourites", "Add to playlist",
+                                         "Shuffle", "Repeat" };
     static const uint8_t icons[] = { ICON_PREV, ICON_QUEUE, ICON_INFO, ICON_FOLDER, ICON_PLAY, ICON_SHUFFLE,
-                                     ICON_LOCK, ICON_REPEAT, ICON_CHECK, ICON_QUEUE };
+                                     ICON_LOCK, ICON_CHECK, ICON_QUEUE, ICON_SHUFFLE, ICON_REPEAT };
     int n, id = opt_ids(&n)[i];
 
     r->id = (uint16_t)id;
@@ -1475,8 +1474,8 @@ static void opt_row(int i, row_t *r)
     snprintf(r->text, sizeof r->text, "%s", id == O_LFAV && ap_lib_np_fav() ? "Remove from favourites" : names[id]);
     if (id == O_QUEUE || id == O_INFO || id == O_FOLDER || id == O_LADD)
         r->flags = R_CHEV;
-    if (id == O_MODE)
-        snprintf(r->value, sizeof r->value, "%s", k_modes[queue_mode() % 4]);
+    if (id >= O_SHUFFLE)
+        snprintf(r->value, sizeof r->value, "%s", id == O_REPEAT ? n_repeat[g_cfg.repeat % 3] : n_offon[g_cfg.shuffle & 1]);
     if (id == O_QUEUE)
         snprintf(r->value, sizeof r->value, "%u", (unsigned)queue_count());
 }
@@ -1525,9 +1524,8 @@ static void opt_act(int a, int i)
         i = nav_cursor();
         if (i >= s_br_n)
             break;
-        if (id == O_SHUF && queue_mode() != Q_SHUFFLE) {
-            queue_set_mode(Q_SHUFFLE);
-            g_cfg.play = Q_SHUFFLE;
+        if (id == O_SHUF && !g_cfg.shuffle) {
+            g_cfg.shuffle = 1;
             config_save_later();
         }
         br_join(full, sizeof full, dirlist_is_dir(i) ? dirlist_name(i) : "");
@@ -1540,10 +1538,9 @@ static void opt_act(int a, int i)
         g_locked = 1;
         nav_toast(ICON_LOCK, TOAST_TEXT, "Keys locked");
         break;
-    case O_MODE:
-        nav_toast(mode_icon() == NO_ICON ? ICON_REPEAT : mode_icon(), TOAST_TEXT, "Play mode: %s",
-                  k_modes[player_cycle_mode() % 4]);
-        list_row_changed(i);
+    case O_SHUFFLE:
+    case O_REPEAT:
+        play_row(id == O_REPEAT, i);
         break;
     case O_LFAV:
     case O_LADD:
@@ -1830,7 +1827,6 @@ typedef struct {
 } set_t;
 
 extern const page_t pg_eq;
-static void apply_play(void) { queue_set_mode(g_cfg.play); }
 static void open_eq(void) { nav_push(&pg_eq, 0); }
 void ap_eq(int a, int i);                /* startup/ap_ovl.c */
 static void open_hp(void);
@@ -1973,7 +1969,6 @@ static const char *const n_resume[] = { "Off", "Folder", "Last track" };
 static const char *const n_show[] = { "File names", "Tags" };
 static const char *const n_screen[] = { "10 s", "30 s", "1 min", "5 min", "Never" };
 static const char *const n_auto[] = { "5 min", "15 min", "30 min", "Never" };
-static const char *const n_offon[] = { "Off", "On" };
 static const char *const n_cpu[] = { "Auto", "Max" };
 static const char *const n_usb[] = { "Ask", "USB disk", "USB DAC", "Charge only" };
 static const char *const n_vbus[] = { "Port", "GPIO2.1" };
@@ -2003,7 +1998,8 @@ static const set_t g_root[] = {
     { ICON_INFO, S_OPEN, 0, 0, "System", 0, 0, 0, &pg_set, G_SYSTEM },
 };
 static const set_t g_playback[] = {
-    { ICON_REPEAT, S_CYCLE, 4, Q_NORMAL, "Play mode", &g_cfg.play, k_modes, apply_play },
+    { ICON_SHUFFLE, S_CYCLE, 2, 0, "Shuffle", &g_cfg.shuffle, n_offon, queue_reorder },   /* (play_row's two) */
+    { ICON_REPEAT, S_CYCLE, 3, Q_REP_OFF, "Repeat", &g_cfg.repeat, n_repeat },
     { ICON_PLAY, S_CYCLE, 3, CFG_RESUME_FOLDER, "Resume at power-on", &g_cfg.resume, n_resume },
     { ICON_NOTE, S_CYCLE, 2, 1, "Show", &g_cfg.tags, n_show },
     /* the EQ (coreb/eq.h): stock's list, applied as it is picked (crossfaded on core B); Custom opens
@@ -2143,6 +2139,20 @@ static void set_title(char *o, int cap) { snprintf(o, (unsigned)cap, "%s", GRP.t
 
 extern const page_t pg_choice, pg_slider;
 
+static void set_cycle(const set_t *s, int i)
+{
+    char b[48];
+
+    *s->field = (uint8_t)((*s->field + 1u) % s->n);
+    if (s->fn)
+        s->fn();
+    config_save_later();
+    nav_toast(s->icon, TOAST_TEXT, "%s: %s", s->label, set_value(s, b, sizeof b));
+    list_row_changed(i);
+}
+
+static void play_row(int repeat, int i) { set_cycle(&g_playback[repeat], i); }
+
 static void set_act(int a, int i)
 {
     const set_t *s = &GRP.rows[i];
@@ -2170,15 +2180,7 @@ static void set_act(int a, int i)
     }
     switch (s->kind) {
     case S_CYCLE:
-        if (s->field == &g_cfg.play)
-            player_cycle_mode();
-        else
-            *s->field = (uint8_t)((*s->field + 1u) % s->n);
-        if (s->fn && s->field != &g_cfg.play)
-            s->fn();
-        config_save_later();
-        nav_toast(s->icon, TOAST_TEXT, "%s: %s", s->label, set_value(s, b, sizeof b));
-        list_row_changed(i);
+        set_cycle(s, i);
         break;
     case S_LOOK:
         look_list();
@@ -2539,7 +2541,7 @@ static void rq_act(int a, int i)
     nav_pop();
     if (a == A_OPEN && i == 0) {
         config_defaults();                /* not volume, browse, track or BT (as RECHO) */
-        queue_set_mode(g_cfg.play);
+        queue_reorder();
         theme_apply();
         power_brightness_changed();
         audio_eq();                       /* (EQ off now, not at the next play) */

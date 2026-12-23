@@ -100,6 +100,23 @@ static void test_pc_changed_a_value(void)
     CHECK(file_has("play=normal\n"));
 }
 
+static void test_play_words(void)            /* shuffle and repeat, one play= word (the four old ones too) */
+{
+    static const char *const w[] = { "normal", "repeat_all", "repeat_track", "shuffle", "shuffle_repeat_all",
+                                     "shuffle_repeat_track" };
+
+    for (int i = 0; i < 6; i++) {
+        char l[40];
+
+        snprintf(l, sizeof l, "play=%s\n", w[i]);
+        file_put(l);
+        CHECK(config_load() == 0);
+        CHECK(g_cfg.shuffle == i / 3 && g_cfg.repeat == i % 3);
+        CHECK(config_save() == 0);
+        CHECK(file_has(l));
+    }
+}
+
 static void test_pc_deleted_the_file(void)
 {
     file_put("play=shuffle\nvolume=-20\n");
@@ -117,6 +134,7 @@ int main(void)
 
     test_pc_edit_survives();
     test_pc_changed_a_value();
+    test_play_words();
     test_pc_deleted_the_file();
 
     printf("test_config: %d checks, %d failures\n", s_checks, s_failures);

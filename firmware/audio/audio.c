@@ -1614,6 +1614,12 @@ void audio_stop(void)
     halt();
 }
 
+void audio_map(int (*f)(int))
+{
+    for (int i = 0; i < (int)AS_QUEUE; i++)
+        s_tracks[i].index = (uint32_t)f((int)s_tracks[i].index);
+}
+
 int audio_skip(int dir)
 {
     audio_status_t st;
@@ -1751,7 +1757,7 @@ static void b_recover(const char *why)
     log_printf("audio: core B %s on track %u '%s' (pc %08x lr %08x): reloading it", why, (unsigned)seq,
                seq && t->seq == seq ? t->name : "?", (unsigned)AS->fault_pc, (unsigned)AS->fault_lr);
     if (pos >= queue_count())
-        pos = queue_mode() == Q_REPEAT_ALL ? 0 : -1;
+        pos = g_cfg.repeat == Q_REP_ALL ? queue_first() : -1;
     s_b_up = 0;                              /* audio_play() loads a fresh image */
     if (pos < 0 || ++s_sv_fails > (uint32_t)queue_count() || audio_play(pos) != 0) {
         log_printf("audio: stopped after core B failed");

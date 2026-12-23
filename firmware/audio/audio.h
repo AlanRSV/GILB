@@ -68,6 +68,8 @@ void audio_ext_stop(void);
 /* +1: next track; -1: previous (or the start of this one if more than 3 s in).
  * Returns audio_play()'s result. */
 int audio_skip(int dir);
+/* The queue renumbered its tracks: each engine track's position through f. */
+void audio_map(int (*f)(int));
 /* Play the current track from ms on (its stream restarted at the coded unit before that time, the
  * frames before it dropped by core B: playback resumes at that very sample, gapless onwards). 0, or
  * < 0: -2 the format has no seek here, -3 nothing playing, else audio_play()'s. Paused stays paused. */

@@ -57,6 +57,7 @@ build. (Code: `firmware/ui/nav.h`, `KEY_LIST_UP` and `KEY_VOL_UP`.)
 | VOL down twice, then hold | Seek back |
 | BACK | Next view: cover → lyrics → up next → visualiser → cover |
 | MENU | Back to the list you played from |
+| MENU hold | Options: **Shuffle** and **Repeat** are the first two rows; PLAY changes the chosen one |
 
 ## With the screen off
 

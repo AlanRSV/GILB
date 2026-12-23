@@ -110,10 +110,11 @@ int player_open_tree(const char *path)
 
 /* A queue from the library (ui/lib_ui.c): n tracks from get(), from start; src is the start
  * track's folder (the resume record keeps it as a folder queue). */
-OVL_TEXT(lib) int player_open_list(int n, int start, int (*get)(int i, fs_ref_t *r, int *kind), const char *src)
+OVL_TEXT(lib) int player_open_list(int n, int start, int (*get)(int i, fs_ref_t *r, int *kind), const char *src,
+                                   int cont)
 {
     s_open = 0;
-    if (queue_from_list(n, start, get) != 0)
+    if (queue_from_list(n, start, get, cont) != 0)
         return PLAYER_ERR_EMPTY;
     snprintf(s_src, sizeof s_src, "%s", src ? src : "");
     s_tree = 0;
@@ -145,18 +146,18 @@ int player_play(void)
     }
 }
 
-int player_mode(void) { return queue_mode(); }
 const char *player_source(void) { return s_src; }
 int player_from_lib(void) { return s_lib; }
 
-/* Next play mode; the tracks already handed to core B still play first. */
-int player_cycle_mode(void)
+/* The next of Shuffle's and Repeat's six settings; the tracks already handed to core B still play first. */
+void player_cycle_mode(void)
 {
-    queue_set_mode((queue_mode() + 1) % Q_MODES);
-    g_cfg.play = (uint8_t)queue_mode();
+    if (++g_cfg.repeat > Q_REP_ONE) {
+        g_cfg.repeat = Q_REP_OFF;
+        g_cfg.shuffle ^= 1u;
+        queue_reorder();
+    }
     config_save_later();
-    log_printf("ui: play mode %s", queue_mode_name(queue_mode()));
-    return queue_mode();
 }
 
 int player_pause(void)
@@ -233,6 +234,8 @@ int player_resume(const char *track)
     for (int i = 0; i < queue_count(); i++)
         if (queue_ref(i)->clus == clus) {
             queue_seek(i);
+            if (g_cfg.shuffle)
+                queue_reorder();             /* (the others after it) */
             break;
         }
     snprintf(s_src, sizeof s_src, "%s", p);

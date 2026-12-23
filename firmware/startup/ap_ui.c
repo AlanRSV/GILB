@@ -540,11 +540,10 @@ static void usb_session(void)
         if (g_cfg.eq == 8)               /* (Headphone: its file again, for core B) */
             ap_eq(-3, 0);
         audio_eq();                      /* (the EQ as the PC set it: now, not at the next track) */
-        queue_set_mode(g_cfg.play);
+        queue_reorder();
         audio_set_volume_db(g_cfg.volume == CFG_VOLUME_MUTE ? -90 : g_cfg.volume);
         theme_apply();
-        log_printf("cfg: changed on the PC, read again: play %s, volume %d",   /* (bt=, display=: next start) */
-                   queue_mode_name(g_cfg.play), g_cfg.volume);
+        log_printf("cfg: changed on the PC, read again: volume %d", g_cfg.volume);   /* (bt=, display=: next start) */
     }
     if (wr && ap_config_look() > 0) {    /* GILB/LOOK.TXT: what GILB's Land selected (it may not write
                                           * GILB.CFG: services/config.c), after the lists and GILB.CFG */
@@ -1483,9 +1482,8 @@ void ap_ui_loop(void)
     player_init();       /* register wav/mp3/flac codecs (registry) */
     bootcrumb(BC_CONFIG);
     ap_config_load();
-    queue_set_mode(g_cfg.play);
     audio_set_volume_db(g_cfg.volume == CFG_VOLUME_MUTE ? -90 : g_cfg.volume);
-    log_printf("cfg: play %s, volume %d, resume %u", queue_mode_name(g_cfg.play), g_cfg.volume, g_cfg.resume);
+    log_printf("cfg: shuffle %u, repeat %u, volume %d, resume %u", g_cfg.shuffle, g_cfg.repeat, g_cfg.volume, g_cfg.resume);
     if (g_cfg.eq == 8)               /* Headphone: its GILB/EQ/ file read for core B (ui/eq_page.c) */
         ap_eq(-3, 0);
     cpuclk_boot();               /* the CPU point record of this build's earlier boots (services/cpuclk.h) */

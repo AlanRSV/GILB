@@ -346,7 +346,8 @@ void bt_keys_action(int action, uint32_t t_ms)
             player_next();
         break;
     case BT_KEY_PLAY_MODE:              /* (settings by sequence: services/bt_keys.h) */
-        log_printf("bt: sequence: play mode %s", queue_mode_name(player_cycle_mode()));
+        player_cycle_mode();
+        log_printf("bt: sequence: shuffle %u, repeat %u", g_cfg.shuffle, g_cfg.repeat);
         break;
     case BT_KEY_VOL_UP:
     case BT_KEY_VOL_DOWN:

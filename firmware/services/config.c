@@ -16,7 +16,8 @@
 
 config_t g_cfg;
 
-static const char *const k_play[] = { "normal", "shuffle", "repeat_track", "repeat_all" };
+static const char *const k_play[] = { "normal", "repeat_all", "repeat_track",       /* repeat, + 3 with shuffle */
+                                     "shuffle", "shuffle_repeat_all", "shuffle_repeat_track" };
 static const uint16_t k_screen_off[] = { 10, 30, 60, 300, 0 };
 static const uint8_t k_auto_off[] = { 5, 15, 30, 0 };
 static const char *const k_usb[] = { "ask", "disk", "dac", "charge" };
@@ -45,7 +46,7 @@ static int s_ready;                  /* settings loaded or defaulted: only then 
 
 void config_defaults(void)
 {
-    g_cfg.play = Q_NORMAL;
+    g_cfg.shuffle = g_cfg.repeat = 0;
     g_cfg.brightness = 8;
     g_cfg.screen_off = 1;                    /* 30 s */
     g_cfg.auto_off = 1;                      /* 15 min */
@@ -107,8 +108,8 @@ OVL_TEXT(lay) static void set(const char *k, const char *v)
 {
     int i;
 
-    if (!strcmp(k, "play") && (i = pick(v, k_play, 4)) >= 0)
-        g_cfg.play = (uint8_t)i;
+    if (!strcmp(k, "play") && (i = pick(v, k_play, 6)) >= 0)
+        g_cfg.shuffle = (uint8_t)(i / 3), g_cfg.repeat = (uint8_t)(i % 3);
     else if (!strcmp(k, "brightness") && (i = atoi(v)) >= 1 && i <= 8)
         g_cfg.brightness = (uint8_t)i;
     else if (!strcmp(k, "screen_off")) {
@@ -352,7 +353,7 @@ static int text_of(char *t, unsigned long cap)
                     "list_up=%s\nvolume_up=%s\n"
                     "tags=%s\ncpu=%s\ndac_mhz=%u\ndac_charge=%s\nusb_out=%s\nusb_vbus=%s\nusb_out_ma=%u\nvolume=%s\n"
                     "# where the browser and the player were\nbrowse=%s\ncursor=%u\n%s%s%s",
-                    k_play[g_cfg.play % 4u], g_cfg.brightness, so, ao, k_usb[g_cfg.usb % 4u],
+                    k_play[g_cfg.repeat % 3u + (g_cfg.shuffle ? 3u : 0u)], g_cfg.brightness, so, ao, k_usb[g_cfg.usb % 4u],
                     k_resume[g_cfg.resume % 3u], k_off_on[g_cfg.strip & 1u], k_off_on[g_cfg.idle & 1u],
                     k_vkey[g_cfg.keys_list & 1u], k_vkey[g_cfg.keys_vol & 1u], k_off_on[g_cfg.tags & 1u],
                     k_cpu[g_cfg.cpu & 1u], g_cfg.dac_mhz, k_dac_charge[g_cfg.dac_charge % 3u],

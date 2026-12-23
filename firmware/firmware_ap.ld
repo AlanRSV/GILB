@@ -216,13 +216,15 @@ SECTIONS
         }
     }
 
-    /* the file-system writer's cold half (services/fs_write_ext.c), in its own window (OVL_FS);
+    /* the file-system writer's cold half (services/fs_write_ext.c), in its own window (OVL_FS), and the play
+       queue's reader of folders;
        its load address after the modes' overlays */
     .ovl_fsw ORIGIN(OVL_FS) : AT (ORIGIN(OVL_STORE) + 0x80000)
     {
         KEEP(*(.ovl_hdr.fsw))
         *(.ovl.fsw.*)
         *fs_write_ext.o(.text* .rodata*)
+        *(.text.ovl_fsw .ovl_text_fsw .rodata.ovl_fsw .rodata.ovl_fsw.*)   /* services/queue.c queue_fill */
         . = ALIGN(4);
     }
 
