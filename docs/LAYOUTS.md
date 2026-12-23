@@ -213,7 +213,7 @@ text 16 150 288 field=note font=b13 color=text_dim
 | Section | Text fields | Its own bar |
 |---|---|---|
 | `[lyrics]` | `song` (title · artist), `lyric` (`at=`), `nolyrics` (the message when the song has none) | |
-| `[next]` | `title`, `artist`, `album`, `audio` ("FLAC  24/96"), `mode` (Shuffle / Repeat), `upnext` (`at=`), `upnum` (its number), `endqueue` (the message) | |
+| `[next]` | `title`, `artist`, `album`, `audio` ("FLAC  24/96"), `mode` (Shuffle, Repeat or both), `upnext` (`at=`), `upnum` (its number), `endqueue` (the message) | |
 | `[spectrum]` | `title`, `artist`, `album` | `bar x y w h kind=spectrum`: 24 bars (one every w / 24 px); `style=steps` (LCD segments), `color=` bars, `track=` peaks, `off=` unlit segments, `back=` its background |
 | `[eq]` | `band` ("1k Hz   +3 dB") | `bar x y w h kind=eq`: ten bands (one every w / 10 px, 0 dB at its middle, 12 dB half its height); `style=steps` (6 segments of 2 dB), `labels=` the labels' baseline (170: none) in `font=`, `color=` fill / lit, `track=` track / unlit |
 | `[rename]` | `entry` (the name so far and its cursor), `letter` (`at=`), `hint` | |

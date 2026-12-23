@@ -16,5 +16,5 @@ that we had not thought of, or did differently, and what we take from it.
 | **Hold-to-repeat with acceleration**; a millisecond clock for the hold ladder; a stuck-clock detector | 4d15172, 7f68b3a, abed70f, e8c14cf | Already covered: our keys are sampled from SysTick every 10 ms, with gestures and repeat acceleration timed in ms. |
 | **32-bit hi-res path, FLAC up to 384 kHz** | 23fd015 | Check our ceiling: the USB DAC and the I2S clocking go to 192 kHz. Whether the CS43131s and the I2S divider can do 352.8/384 kHz on this board is a measurement for the self-test plan. |
 | **Core B bring-up phases** (heartbeat, ring, file service, decode on B) | 562eeec..2330903 | Already done differently here: core B runs one decoder image per codec family since 2026-10-15. |
-| **Playlist module**, shuffle and repeat settings, i/N in the UI | 295551b, 1b08450 | Already covered: the queue, play modes and n/N. |
+| **Playlist module**, shuffle and repeat settings, i/N in the UI | 295551b, 1b08450 | Already covered: the queue, Shuffle and Repeat (two settings since 2026-12-23) and n/N. |
 | **DFIU invariants** (a rules file checked against the code before a flash) | .dfiu/ | Our equivalent is the QEMU checkers plus mutants. Their idea of recording each hardware-verified rule with its evidence ID is good practice; our device logs and BT_DEVICE_NOTES do part of it. |

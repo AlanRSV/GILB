@@ -50,7 +50,8 @@ Nothing needs setting up again.
 </p>
 
 *Screenshots from the desktop simulator, which runs the firmware's own UI code (2x scale; the panel
-is 320×170), with a demo library of invented artists and albums. Rendered 2026-12-09.*
+is 320×170), with a demo library of invented artists and albums. Rendered 2026-12-09;
+the two Shuffle and Repeat pictures further down 2026-12-23.*
 
 ## Echo Library
 
@@ -82,12 +83,25 @@ changed on your own device and never uploaded.
 - **Decoding:** core B decodes; core A feeds it and the DACs (two CS43131). FLAC, APE and ALAC
   hand one step to the chip's HIFI block, as stock does (on the device: bit-exact, 6-14x faster
   than core B's own code for FLAC).
-- **Library basics:** tags (ID3v2/ID3v1/APEv2/Vorbis/MP4/RIFF), a play queue, play modes, and
+- **Library basics:** tags (ID3v2/ID3v1/APEv2/Vorbis/MP4/RIFF), a play queue, and
   resume after power-off: with Resume at power-on set to Last track, the same queue (a Library
   list, a playlist, shuffle's order) plays on from the same song and time (`GILB/QUEUE.BIN`).
-  The queue holds 400 songs at a time; played in order, a folder, a folder tree or a Library list
-  goes on past that (Shuffle, Repeat all and playlists stop at 400). A folder of more than 400
-  files ends with **More files**, which opens the next 400.
+  The queue holds 400 songs at a time; a folder, a folder tree, a playlist or a Library list goes on
+  past that. A folder of more than 400 files ends with **More files**, which opens the next 400.
+- **Shuffle and Repeat:** two settings that work together. Hold MENU on Now Playing: they are the
+  first two rows (also in Settings > Playback). Now Playing's header shows an icon for each one
+  that is on.
+  - **Shuffle** (Off, On) plays every song once before any song plays again. Turned on during a song,
+    that song plays on and the rest is mixed after it.
+  - **Repeat** (Off, All, One song). With Shuffle on, Repeat All gives each round a new order.
+  - All songs, an artist, an album or a playlist is mixed as a whole, whatever its length. A folder,
+    a genre or a year of more than 400 songs is mixed 400 at a time.
+  - With Resume at power-on set to Last track, the round goes on after a power-off.
+  - Play next and Add to queue end a Library list of more than 400 songs after the songs already
+    in the queue.
+
+  <img src="docs/images/modern_shuffle_options.png" width="320" alt="Options on Now Playing: Shuffle On and Repeat All are the first two rows">
+  <img src="docs/images/modern_shuffle_np.png" width="320" alt="Now Playing with the Shuffle and Repeat icons in the header, after the song's place in the queue">
 - **Library:** Songs, Albums, Artists, Genres, Years (newest first), Favourites and Playlists, indexed in the background
   (it re-reads only what changed, and refreshes by itself when a card goes in or the PC wrote).
   Playlists are made and edited on the player and kept as M3U8 files on the microSD card
@@ -154,7 +168,8 @@ changed on your own device and never uploaded.
     then hold seeks back.
   - BACK goes up; hold BACK for Home. PLAY held on a menu goes to Now Playing.
     - On Now Playing: tap BACK to switch views (MENU goes back to the list, as before).
-  - MENU switches between Now Playing and the library; hold MENU for Options.
+  - MENU switches between Now Playing and the library; hold MENU for Options (Shuffle and Repeat
+    first).
   - A `REVERSE_LISTS=1` build swaps the list keys: VOL− moves up, VOL+ down (the releases, both
     boards). A `SWAP_VOLUME=1` build swaps the volume too: VOL− turns it up.
   - Every button and combination (the shortcut bar, key lock, screen off, USB DAC, power-on
@@ -180,7 +195,9 @@ changed on your own device and never uploaded.
   storage: a slow or stuck card never stops the keys). Each drive ejects on its own; USB disk mode
   ends when both are ejected, or with POWER on the player.
 - **Settings file:** `GILB.TXT` in Internal's root, plain `key=value` lines; the player reads it
-  again after a USB disk session, so it can be edited on a computer or in Echo Library.
+  again after a USB disk session, so it can be edited on a computer or in Echo Library. `play=` holds
+  Shuffle and Repeat: `normal`, `repeat_all`, `repeat_track`, `shuffle`, `shuffle_repeat_all` or
+  `shuffle_repeat_track`.
 - **USB DAC:** UAC2, bit-perfect 16/24/32-bit at 44.1–192 kHz, with media keys and a choice of
   DAC power source.
 - **USB-C earphones:** the player acts as a USB audio host.
@@ -227,6 +244,7 @@ simulator, by the host tests and on the 8 GB players. The full table is in
 | Gradients, the idle screen, the Spine and Ghost layouts | device, 8 GB (2026-12-02) |
 | Headphone EQ (44.1-192 kHz), the settings file as GILB.TXT | device, 8 GB (2026-12-04) |
 | The queue and Folders past 400 songs | simulator (2026-12-09) |
+| Shuffle and Repeat as two settings, each song once a round | simulator, host test (2026-12-23) |
 
 **Both boards.** The differences between the 512 MB and 8 GB boards come from comparing the stock
 firmware of both. They're documented in [docs/BOARD_DIFF_512M.md](docs/BOARD_DIFF_512M.md) and

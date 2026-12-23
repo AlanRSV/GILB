@@ -1047,7 +1047,7 @@ OVL_TEXT(npx) int fs_ref_check(const fs_ref_t *r)
     cur_init(&d, v, &dir);
     while (dir_read(&d, &s_ent) == 1)
         if (s_ent.slot == r->slot)
-            return s_ent.clus == r->clus && s_ent.size == r->size && !s_ent.is_dir ? 0 : FS_ERR_OPEN;
+            return s_ent.clus == r->clus && s_ent.size == r->size ? 0 : FS_ERR_OPEN;
     return FS_ERR_OPEN;
 }
 

@@ -159,7 +159,7 @@ static void title_of(const char *name, char *out, int cap)
 
 static void next_load(void)
 {
-    int cur = queue_pos(), cnt = queue_count(), mode = queue_mode();
+    int cur = queue_pos(), cnt = queue_count(), mode = g_cfg.shuffle | g_cfg.repeat << 1;
     uint32_t key = (uint32_t)cur * 2654435761u ^ (uint32_t)cnt << 16 ^ (uint32_t)mode << 28 ^ X.clus;
     char name[FS_NAME_MAX];
 
@@ -171,7 +171,7 @@ static void next_load(void)
         int q = cur + k;
 
         if (q >= cnt) {
-            if (mode != Q_REPEAT_ALL)
+            if (!queue_wraps())
                 break;
             q -= cnt;
         }
@@ -223,7 +223,7 @@ static const char *view_words(const lay_el_t *e, char *b, int cap)
     }
     case LF_NOLYRICS: return s_ly.n ? "" : px ? "No lyrics" : "No lyrics in this song's tags";
     case LF_AUDIO: snprintf(b, (unsigned)cap, "%s  %s", g_np.codec, g_np.fmt); return b;
-    case LF_MODE: return queue_mode() == Q_SHUFFLE ? "Shuffle" : queue_mode() ? "Repeat" : "";
+    case LF_MODE: return g_cfg.repeat ? g_cfg.shuffle ? "Shuffle, Repeat" : "Repeat" : g_cfg.shuffle ? "Shuffle" : "";
     case LF_UPNEXT: return at >= 0 && at < X.nn ? X.next[at] : "";
     case LF_UPNUM:
         if (at >= 0 && at < X.nn)

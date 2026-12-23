@@ -65,7 +65,7 @@ go in an overlay (or free code) first, before the space is gone rather than afte
 | libtag | ov_ltag | the library's extended tag reader (`services/lib_tags.c`) | the walk, for a file's tags (the basic resident reader while USB-C earphones hold the window) |
 | npx | ov_npx | Now Playing's Lyrics and Up Next views (`ui/np_extra.c`), the lyrics reader (`services/lyrics.c`), the boot splash, and ReplayGain's tag reader (`audio/rg_read.c`, `services/tags_rg.c`); their lyrics (4 KB) and names stay resident in .bss | Now Playing's BACK tap, then each redraw of those views; each track's queueing (ReplayGain) (`startup/ap_ovl.c` ap_npx_*, audio_rg_read; not while USB-C earphones are on) |
 | lwalk, lbuild (phase window) | ov_lwalk, ov_lbld | the library job's walk (`services/lib_scan.c`, `lib_dir.c`) and build (`services/lib_build.c`, `lib_sort.c`): one at a time, its job in one phase at a time | `services/lib_job.c` phase(): at a phase's start (two loads a job: ~0.4 ms each in QEMU's eMMC, 1.3 ms SD NAND) |
-| fsw (second window) | ov_fsw | the file-system writer's cold half (`services/fs_write_ext.c`): exFAT writes, new long names on FAT, mkdir, rename, fs_remove, fs_stat | `services/fs_target.c` through `fsx_api()` (`startup/ap_ovl.c`), at the first write that needs it |
+| fsw (second window) | ov_fsw | the file-system writer's cold half (`services/fs_write_ext.c`): exFAT writes, new long names on FAT, mkdir, rename, fs_remove, fs_stat; and the reading of a folder or a folder tree into the play queue (`services/queue.c` queue_fill, here only for room) | `services/fs_target.c` through `fsx_api()` (`startup/ap_ovl.c`), at the first write that needs it; `ap_queue_fill()`, when a folder is played |
 
 How it works:
 
@@ -107,6 +107,7 @@ the first time the file system needs it and never evicted, so it runs while any 
 one-at-a-time rule would otherwise swap the earphones' code out to save a playlist. Same checks (sum, magic,
 id, length, ABI, CRC, slot 2) and the same refusal; refused, exFAT stays read-only and FAT takes 8.3 names
 only, as before fsw existed (the log and the settings are 8.3 names on Internal: resident, never wait for it).
+Since 2026-12-23 it also reads folders into the play queue: refused, a folder doesn't play (Library lists do).
 `NOCROSSREFS_TO` keeps the first window's overlays and fsw from naming each other; `tools/ovl_pack.py` and
 `tools/ap_size.py` know it ("core A second window ... fsw N (free)").
 

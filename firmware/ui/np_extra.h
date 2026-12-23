@@ -17,7 +17,7 @@ enum { NPV_COVER = 0, NPV_LYRICS, NPV_NEXT, NPV_SPECTRUM, NPV_COUNT };   /* (Spe
 typedef struct {
     uint32_t seq, pos, dur, until, clus;          /* pos, dur: seconds */
     char title[96], artist[64], album[64], next[64], init[4], codec[8], fmt[12], facts[40];
-    uint8_t hue, hires, paused, band, win, err;   /* band: 0 progress, 1 volume, 2 seek */
+    uint8_t hue, hires, paused, band, win, err, modes;   /* band: 0 progress, 1 volume, 2 seek */
     uint8_t cover;                                /* bit 0: g_np_cover is loaded; bit 1: g_np_cover_hi */
     int16_t head;
 } np_now_t;

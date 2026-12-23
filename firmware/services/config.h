@@ -21,7 +21,7 @@ enum { CFG_DAC_BATTERY = 0, CFG_DAC_CHARGE = 1, CFG_DAC_POWER_ONLY = 2 };
 #define CFG_VOLUME_MUTE (-128)
 
 typedef struct {
-    uint8_t play;                /* services/queue.h Q_* */
+    uint8_t shuffle, repeat;     /* 1 = on; services/queue.h Q_REP_* (play= holds both) */
     uint8_t brightness;          /* 1..8 */
     uint8_t screen_off;          /* index: 10 s, 30 s, 1 min, 5 min, never */
     uint8_t auto_off;            /* index: 5, 15, 30 min, never */

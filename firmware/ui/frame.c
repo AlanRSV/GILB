@@ -439,7 +439,7 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
     x -= 6;                                /* the title's right edge */
     f[FD_TITLE].x0 = 0;
     f[FD_TITLE].x1 = (int16_t)x;
-    f[FD_TITLE].sig = hs(hs(h->icon | (uint32_t)h->np << 8 | (uint32_t)h->mode_icon << 16 | (uint32_t)x << 24, h->title),
+    f[FD_TITLE].sig = hs(hs(h->icon | (uint32_t)h->np << 8 | (uint32_t)h->modes << 16 | (uint32_t)x << 24, h->title),
                          ti->field ? h->count : "");
     if (rnp)
         f[FD_TITLE].sig = hs(f[FD_TITLE].sig ^ h->play, h->vol);
@@ -467,8 +467,11 @@ static void hdr_pass(const hdr_t *h, fld_t *f, int draw)
             ui_icon(ICON_NOTE, ix, iy, lay_color(ti->color2, t->text_dim));
             tx = t0 + ui_text(lay_font(ti->font, ti->b, h->title), t0, ti->y, x - t0, 0, h->title,
                               lay_color(ti->color, t->text), HY0, HY1) + 6;
-            if (h->mode_icon != NO_ICON)
-                ui_icon(h->mode_icon, tx, iy, t->accent);
+            for (int i = 0; i < 3; i++)      /* (shuffle, repeat, repeat 1: the table's order) */
+                if (h->modes >> i & 1 && tx + 12 <= x) {
+                    ui_icon(ICON_SHUFFLE + i, tx, iy, t->accent);
+                    tx += 16;
+                }
             return;
         }
         if (h->icon != NO_ICON) {

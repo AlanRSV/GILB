@@ -472,6 +472,8 @@ int audio_get_volume_db(void) { return s_vol_db; }
 void audio_eq(void) { }
 eq_file_t *audio_eq_file(void) { static eq_file_t f; return &f; }   /* (no core B: kept for the log and tests) */
 
+void audio_map(int (*f)(int)) { s_track.index = (uint32_t)f((int)s_track.index); }
+
 int audio_skip(int dir)
 {
     audio_status_t st;

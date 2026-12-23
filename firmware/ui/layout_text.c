@@ -209,7 +209,7 @@ OVL_RODATA(layb) const char k_lay_retro[] =
     "text 12 82 296 field=nolyrics font=px alt=b13 align=c\n"
     "[next]\n"
     "text 12 38 200 text=\"Up next\" font=px alt=b13\n"
-    "text 212 38 100 field=mode font=px alt=b13 align=r\n"
+    "text 132 38 180 field=mode font=px alt=b13 align=r\n"
     "box 2 44 316 1 color=text style=dots\n"
     "frame 3 48 314 24 color=text\n"
     "text 0 65 24 field=upnum at=0 font=px alt=b13 align=r\n"

@@ -324,8 +324,13 @@ int fsx_open(struct fs_file *f, int append);
 int fsx_path(int op, const char *a, const char *b, fs_stat_t *st);
 int fsx_clean(vol_t *v);
 
-static const fsx_api_t k_fsw OVL_API(fsw) = {
-    fsx_create, fsx_grow, fsx_close, fsx_open, fsx_path, fsx_clean,
+int queue_fill(const char *path, const fs_ref_t *folder, const fs_ref_t *start);
+
+static const struct {
+    fsx_api_t fsx;                   /* (first: fsx_api() hands it out) */
+    int (*fill)(const char *path, const fs_ref_t *folder, const fs_ref_t *start);
+} k_fsw OVL_API(fsw) = {
+    { fsx_create, fsx_grow, fsx_close, fsx_open, fsx_path, fsx_clean }, queue_fill,
 };
 OVL_HEADER(fsw, OVL_FSW, &k_fsw);
 
@@ -335,6 +340,14 @@ OVL_HEADER(fsw, OVL_FSW, &k_fsw);
 const fsx_api_t *fsx_api(void)
 {
     return ovl_get(OVL_FSW);
+}
+
+/* services/queue.c: a folder's or a tree's tracks into the queue (here for room, nothing else) */
+int ap_queue_fill(const char *path, const fs_ref_t *folder, const fs_ref_t *start)
+{
+    const __typeof__(k_fsw) *a = ovl_get(OVL_FSW);
+
+    return a ? a->fill(path, folder, start) : FS_ERR_OPEN;
 }
 
 /* ---- lib: the music library (services/lib.h; the library's own window, never replaced) -------- */
@@ -350,7 +363,7 @@ typedef struct {
     void (*np)(int what);
     int (*np_fav)(void);
     void (*data_changed)(void);
-    int (*more)(void);
+    int (*more)(int anchor);
 } lib_api_t;
 
 static const lib_api_t k_lib OVL_API(lib) = {
@@ -363,7 +376,7 @@ OVL_HEADER(lib, OVL_LIB, &k_lib);
 #define LIB_CALL_V(call) do { const lib_api_t *a_ = ovl_if(OVL_LIB); if (a_) a_->call; } while (0)
 
 /* A library queue's next tracks (services/queue.c queue_more) */
-int ap_lib_more(void) { return LIB_CALL(int, 0, more()); }
+int ap_lib_more(int anchor) { return LIB_CALL(int, 0, more(anchor)); }
 
 static void lib_state(void)          /* what the volumes are now, for the library */
 {

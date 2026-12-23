@@ -67,8 +67,8 @@ void frame_toast(int icon, int tone, const char *text);   /* 1.5 s in place of t
 /* ---- the header ---- */
 typedef struct {
     uint8_t icon;                 /* section icon (NO_ICON: none) */
-    uint8_t np;                   /* Now Playing: note icon, the queue position, the mode icon */
-    uint8_t mode_icon;            /* NP: ICON_SHUFFLE / REPEAT / REPEAT1 or NO_ICON */
+    uint8_t np;                   /* Now Playing: note icon, the queue position, the modes' icons */
+    uint8_t modes;                /* NP: 1 shuffle, + 2 repeat all, + 4 repeat one */
     uint8_t play;                 /* lists: 0 none, 1 playing, 2 paused (+ elapsed) */
     uint8_t out;                  /* output icon: ICON_SPEAKER (jack), ICON_BT, ICON_USBC */
     uint8_t lock, charging, batt; /* lock icon; battery 0..100 */
